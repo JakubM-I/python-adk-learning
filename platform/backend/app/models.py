@@ -29,8 +29,16 @@ class ReviewResult(BaseModel):
     overall_summary: str
 
 
+class MiniCheckAnswer(BaseModel):
+    """Odpowiedź na mini-check z materiału wraz z brzmieniem pytania z chwili zapisu."""
+
+    answer: str = ""
+    question: str = ""
+
+
 class ModuleProgress(BaseModel):
     completed_parts: list[str] = Field(default_factory=list)
+    completed_sections: list[str] = Field(default_factory=list)
     current_exercise: str | None = None
     current_knowledge_check: str | None = None
     completed_exercises: list[str] = Field(default_factory=list)
@@ -38,6 +46,7 @@ class ModuleProgress(BaseModel):
     knowledge_check_statuses: dict[str, str] = Field(default_factory=dict)
     notes: str = ""
     part_answers: dict[str, str] = Field(default_factory=dict)
+    mini_checks: dict[str, MiniCheckAnswer] = Field(default_factory=dict)
     mini_project_submission: str = ""
     answers: dict[str, str] = Field(default_factory=dict)
     knowledge_check_answers: dict[str, str] = Field(default_factory=dict)

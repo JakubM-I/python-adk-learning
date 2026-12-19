@@ -105,6 +105,7 @@ print(query, length)  # ADK 3
 
 Gdy zwracasz więcej pól z publicznej funkcji, słownik z nazwanymi polami jest często czytelniejszy od dużej krotki pozycyjnej. Zwłaszcza przy toolach ważne jest, aby odbiorca wiedział, które pole oznacza którą informację.
 
+<!-- minicheck: describe-python-output -->
 Mini-check — co zostanie wypisane po `print(describe("python"))` i dlaczego?
 
 ### 2. Argumenty pozycyjne, nazwane i wartości domyślne
@@ -130,6 +131,7 @@ Jeżeli wywołasz `build_request()` bez wymaganego argumentu, Python zgłosi `Ty
 
 Ważne jest rozróżnienie między pominięciem argumentu a przekazaniem `None`. Wywołanie `build_request("ADK", None)` wiąże z `limit` wartość `None`. Domyślne 5 zostanie użyte tylko wtedy, gdy argumentu zabraknie.
 
+<!-- minicheck: keyword-argument-default -->
 Mini-check — jak wywołasz funkcję z językiem angielskim i domyślnym limitem bez wpisywania wartości 5?
 
 ### 3. Parametry keyword-only oraz positional-only
@@ -159,6 +161,7 @@ print(clip(30, minimum=1, maximum=20))  # 20
 
 `minimum` i `maximum` to obowiązkowe parametry nazwane, `value` można przekazać tylko pozycyjnie. Taki podpis przydaje się przy niektórych wewnętrznych API. Funkcja udostępniana agentowi powinna akceptować jawne nazwane pola schematu, dlatego unikamy w publicznych toolach wymuszania argumentów pozycyjnych.
 
+<!-- minicheck: keyword-only-clip -->
 Mini-check — dlaczego `clip(value=30, minimum=1, maximum=20)` jest nieprawidłowym wywołaniem?
 
 ### 4. Argumenty zmienne — *args, **kwargs i rozpakowanie
@@ -207,6 +210,7 @@ print(search(**kwargs))  # {'query': 'Python', 'limit': 4}
 
 Uniwersalne `**kwargs` ma sens w adapterze, który przekazuje opcje do innej funkcji. Publiczny podpis konkretnego narzędzia powinien mieć jawne nazwane parametry, ponieważ dokumentacja ADK wskazuje, że argumenty zmienne są pomijane podczas tworzenia schematu toola.
 
+<!-- minicheck: args-type-unpacking -->
 Mini-check — jaki typ ma wartość `args` w funkcji, która zbiera argumenty? Czym różnią się `search(kwargs)` oraz `search(**kwargs)`?
 
 ### 5. Zasięg nazw i przekazywanie obiektów
@@ -253,6 +257,7 @@ print(original)          # ['ai', 'python']
 
 Mutację warto traktować jako część kontraktu funkcji. Jeżeli funkcja pobiera i zwraca dane, wyraźnie określ, czy wejście zostanie zmienione podczas wywołania.
 
+<!-- minicheck: rebind-vs-mutate -->
 Mini-check — co zobaczy wywołujący po wykonaniu funkcji, której jedyna instrukcja to `tags = []`? A co po funkcji wykonującej `tags.clear()`?
 
 ### 6. Pułapka mutowalnych wartości domyślnych
@@ -304,6 +309,7 @@ print(append_tag("tools"))           # ['tools']
 
 Ta wersja świadomie zmienia podaną listę. Obie poprawne wersje inicjalizują listę na nowo, kiedy argumentu brak, ale mają różne kontrakty względem przekazanej listy.
 
+<!-- minicheck: not-tags-vs-is-none -->
 Mini-check — dlaczego `if not tags` może być nieodpowiednim zastępstwem dla `if tags is None`?
 
 ### 7. Funkcje jako wartości, callbacki i domknięcia
@@ -389,6 +395,7 @@ print(signature(tool_label))   # (text: str) -> str
 
 `partial` zwraca obiekt wywoływalny, który pamięta przypisane argumenty. `inspect.signature` może pokazać pozostałe parametry. Przy opakowywaniu narzędzia udostępnianego frameworkowi sprawdź także jego nazwę i opis, ponieważ `partial` nie kopiuje automatycznie wszystkich metadanych funkcji.
 
+<!-- minicheck: function-as-key -->
 Mini-check — dlaczego `sorted(titles, key=len)` działa, a zapis `key=len(titles)` nie przekazuje funkcji klucza?
 
 ### 8. Dekoratory i zachowanie podpisu funkcji
@@ -481,6 +488,7 @@ print(normalize(" AI "))
 
 Trzy poziomy mają osobne zadania: `announce_with` przechowuje konfigurację, `decorate` przyjmuje oryginalną funkcję, a `wrapper` obsługuje jej pojedyncze wywołanie. Ten zapis spotkasz także przy deklaracjach tras FastAPI, np. `@app.get("/api/health")`.
 
+<!-- minicheck: decorator-missing-return -->
 Mini-check — co stanie się z wynikiem wywołania `normalize`, jeśli usuniesz `return result` z wrappera?
 
 ### 9. Podpis, typy i docstring jako kontrakt
@@ -601,6 +609,7 @@ Jeżeli narzędzie zwraca słownik, ADK może przekazać jego pola jako opis wyn
 
 **Różnica wersji Pythona.** W Pythonie 3.14 adnotacje funkcji zostały zmienione na obliczane leniwie (PEP 649 i PEP 749). Własne narzędzia introspekcji powinny uwzględniać wersję interpretera. W prostych przykładach z typami wbudowanymi powyższe odczyty zachowują się tak samo w wersji 3.11 i 3.14.
 
+<!-- minicheck: type-hint-not-validation -->
 Mini-check — czy sam podpis `limit: int = 5` gwarantuje, że liczba zawsze należy do zakresu 1–20?
 
 ### 10. Walidacja, wyjątki i przewidywalne błędy
@@ -669,6 +678,7 @@ except ValueError as error:
 
 Właściwość `__cause__` przechowuje pierwotny wyjątek. Nieschwytany traceback pokaże oba wyjątki i ich powiązanie. Daje to wywołującemu jasny komunikat, a programiście dostęp do przyczyny problemu.
 
+<!-- minicheck: empty-search-result -->
 Mini-check — w publicznym narzędziu wyszukiwarki czy brak pasujących dokumentów powinien być błędem? Jak może wyglądać wynik pustego, lecz poprawnego wyszukiwania?
 
 ### 11. Funkcje czyste, skutki uboczne i komponowanie
@@ -698,6 +708,7 @@ Zapis pliku, zmiana wspólnego stanu, odpytywanie API, logowanie czy odczyt zmie
 
 W kodzie złożonej funkcji dla agenta przydatny jest przepływ walidacja, przetworzenie danych, ograniczenie liczby wyników oraz zbudowanie odpowiedzi. Każdy logiczny etap można wydzielić jako osobną funkcję, jeśli zwiększa to czytelność lub umożliwia niezależne testowanie.
 
+<!-- minicheck: http-vs-filtering -->
 Mini-check — jak odróżniłbyś w narzędziu wyszukującym dokumenty część odpowiedzialną za żądanie HTTP od części filtrującej poprawną odpowiedź?
 
 ### 12. Iteratory i generatory — wartości po kawałku
@@ -764,6 +775,7 @@ W tym uproszczonym strumieniu każda iteracja oznacza osobne zdarzenie. Strumie�
 
 Generator rozkłada pracę w czasie i może ograniczyć zużycie pamięci. Lista będzie wygodniejsza, kiedy potrzebujesz swobodnego indeksowania, wielokrotnego przechodzenia po danych lub natychmiastowej liczby wszystkich elementów. `list(generator)` materializuje pozostałe elementy i wyczerpuje generator, więc jego ponowne użycie daje pustą listę.
 
+<!-- minicheck: generator-first-next -->
 Mini-check — które komunikaty pojawią się w przykładzie `make_events`, jeśli wykonasz tylko `events = make_events()` i pojedyncze `next(events)`?
 
 ## Porównanie z JavaScript / innym podejściem

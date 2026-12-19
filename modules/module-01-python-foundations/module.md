@@ -67,6 +67,7 @@ Zapis w nawiasach kwadratowych tworzy nową listę z tagów spełniających waru
 
 W tym przykładzie zakładamy, że podane tagi i zapytanie są stringami. W produkcyjnym narzędziu trzeba także ustalić zachowanie przy błędnych typach. Przećwiczymy rozpoznawanie takich przypadków, a rozbudowaną walidację zrobimy w module 4.
 
+<!-- minicheck: payload-missing-keys -->
 Mini-check — przewidź wynik przy `{"query": "  ADK  "}` bez kluczy `tags` i `user_id`.
 
 ## Intuicja
@@ -116,6 +117,7 @@ Nazwy w Pythonie tworzymy przez przypisanie, na przykład `result = "ok"`. Nie t
 
 Kiedy czytasz błąd Pythona, spójrz na końcowy typ wyjątku i jego opis, a następnie na wskazany plik oraz numer linii. `SyntaxError` dotyczy składni, `NameError` oznacza nieznaną nazwę, `TypeError` niepoprawne użycie typu, a `ValueError` nieodpowiednią wartość dla określonej operacji.
 
+<!-- minicheck: indent-last-print -->
 Mini-check — co się zmieni, jeśli ostatni `print(result)` przesuniesz o cztery spacje w prawo?
 
 ### 2. Podstawowe typy, konwersje i tekst
@@ -234,6 +236,7 @@ print(f"{limit=}")    # limit=5
 
 `startswith` i `endswith` sprawdzają początek oraz koniec tekstu, `in` sprawdza wystąpienie podciągu, a `replace` tworzy tekst z podstawieniami. `split(",")` rozdziela według jawnego separatora i może pozostawić puste elementy. W f-stringu `.2f` formatuje do dwóch miejsc dziesiętnych, `!r` pokazuje reprezentację obiektu (widać np. spacje w stringu), a `=` po nazwie lub wyrażeniu wypisuje również jego zapis. Formatowanie służy do prezentacji, a nie zmiany wartości źródłowej.
 
+<!-- minicheck: str-none-and-spaces -->
 Mini-check — jaka jest różnica między `str(None)` a `None`? Czy pusty string i string zawierający jedną spację mają tę samą długość?
 
 ### 3. Warunki, brak danych i pętle
@@ -318,6 +321,7 @@ print(success)
 
 W każdej iteracji warunek jest ponownie sprawdzany. Po udanej próbie pętla kończy się, a limit 3 chroni przed niekończącym się powtarzaniem. W przypadku rzeczywistych żądań ponowienie wymaga również określenia, czy dana operacja może być powtórzona bez dodatkowych skutków ubocznych.
 
+<!-- minicheck: range-and-bool -->
 Mini-check — jaki będzie wynik `list(range(2, 5))`? Czym różnią się wyniki `bool([])` oraz `bool([0])`?
 
 ### 4. Listy i tuple — dane uporządkowane
@@ -373,6 +377,7 @@ Rozpakowanie (unpacking) pozwala przypisać elementy do osobnych nazw. Jednoelem
 
 Krotka może zawierać mutowalny obiekt, np. listę. Sama krotka ma ustalone elementy, ale lista zawarta w niej wciąż może zmieniać wnętrze.
 
+<!-- minicheck: sorted-vs-sort-slice -->
 Mini-check — kiedy w kodzie narzędzia wybrałbyś `sorted()`, a kiedy `.sort()`? Jak odczytasz drugi i trzeci element listy przez slice?
 
 ### 5. Słowniki (dict) — dane nazwane kluczami
@@ -450,6 +455,7 @@ for name, status in [("search", "ok"), ("save", "error"), ("review", "ok")]:
 print(dict(by_status))  # {'ok': ['search', 'review'], 'error': ['save']}
 ```
 
+<!-- minicheck: get-limit-none -->
 Mini-check — dla `{"limit": None}` przewidź wyniki `payload.get("limit", 5)` oraz `"limit" in payload`.
 
 ### 6. Zbiory (set) — unikalność i przynależność
@@ -482,6 +488,7 @@ unique = list(dict.fromkeys(tags))
 print(unique)  # ['ai', 'adk']
 ```
 
+<!-- minicheck: tags-order-matters -->
 Mini-check — które podejście wybierzesz dla znaczników w wyniku wyszukiwania, jeśli kolejność użytkownika ma znaczenie?
 
 ### 7. Mutowalność, przypisanie, równość i kopiowanie
@@ -537,6 +544,7 @@ Zmiana klucza `limit` w płytkiej kopii nie wpływa na oryginalny słownik, ale 
 
 Przy kodzie przetwarzającym payload często najlepiej jawnie zbudować wynik zawierający tylko potrzebne nowe struktury. Pełne głębokie kopiowanie dużego stanu ma koszt czasu i pamięci, a niektóre obiekty, np. zasoby zewnętrzne, nie powinny być w ten sposób kopiowane.
 
+<!-- minicheck: shallow-copy-reassign -->
 Mini-check — co zmieni się w powyższym przykładzie, gdy zamiast `shallow["tags"].append("adk")` zapiszesz `shallow["tags"] = ["new"]`?
 
 ### 8. Comprehensions i wbudowane funkcje agregujące
@@ -596,6 +604,7 @@ print(durations)  # {'search': 120, 'review': 45}
 
 Comprehension jest odpowiednikiem połączenia `filter` i `map` w JS. Dobrze nadaje się do prostej transformacji. Gdy potrzebujesz kilku warunków, obsługi błędnego rekordu z logowaniem albo dalszych działań, zwykła pętla jest łatwiejsza do debugowania.
 
+<!-- minicheck: slow-tools-comprehension -->
 Mini-check — zapisz w comprehension nazwy narzędzi, których czas wykonania przekroczył 100 ms.
 
 ### 9. Importy, moduły i uruchamianie kodu
@@ -652,6 +661,7 @@ Pakiet organizuje powiązane moduły w katalogu. Zwykłe pakiety często mają `
 
 Uważaj na nazywanie własnych plików jak moduły standardowe, np. `json.py`. Python przeszukuje określone miejsca importu i może znaleźć Twój plik przed modułem, którego oczekiwałeś.
 
+<!-- minicheck: import-main-output -->
 Mini-check — co wyświetli `python3 -c "import main"` z powyższych plików? Dlaczego?
 
 ## Porównanie z JavaScript / innym podejściem

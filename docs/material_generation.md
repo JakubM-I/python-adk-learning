@@ -29,6 +29,19 @@ Każdy materiał główny modułu musi zawierać następujące nagłówki:
 
 To jest domyślny szablon materiału. Agent ma go traktować jako wymagany standard.
 
+### Mini-checki w `module.md`
+Krótkie pytania w trakcie materiału zapisuj jako osobny akapit zaczynający się od `Mini-check —`. Linia bezpośrednio nad nim musi zawierać stały identyfikator:
+
+```markdown
+<!-- minicheck: range-and-bool -->
+Mini-check — jaki będzie wynik `list(range(2, 5))`?
+```
+
+- Identyfikator: małe litery, cyfry i myślniki, krótko opisuje temat pytania i jest unikalny w obrębie modułu.
+- Platforma zapisuje pod nim odpowiedź ucznia, więc przy poprawianiu treści pytania **nie zmieniaj identyfikatora**. Zmień go tylko wtedy, gdy pytanie dotyczy już czegoś zupełnie innego.
+- Nie używaj ponownie identyfikatora usuniętego mini-checka.
+- Test `platform/backend/tests/test_content_contract.py` sprawdza, czy każdy mini-check ma unikalny identyfikator.
+
 ## Jak pisać `exercises.md`
 Ćwiczenia powinny być warstwowe:
 - łatwe rozgrzewkowe,

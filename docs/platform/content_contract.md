@@ -44,7 +44,16 @@ summary.md         -> summary
 
 Nazwy plików pozostają zgodne z obecnym standardem repo.
 
-Czytnik obsługuje nagłówki, akapity, listy punktowane, bloki i fragmenty kodu, wyróżnienia, zewnętrzne odnośniki HTTP/HTTPS oraz proste tabele Markdown. Tabele zapisuj z pionowymi kreskami na brzegach, wierszem separatorów i pustym wierszem przed oraz po tabeli. Pozwala to czytelnie porównywać konstrukcje Pythona i JS oraz przedstawiać przypadki testowe.
+Czytnik obsługuje nagłówki, akapity, listy punktowane i numerowane (także jeden poziom zagnieżdżenia), cytaty `>`, bloki kodu z oznaczeniem języka (` ```python `, ` ```javascript `, ` ```bash `, ` ```json `), fragmenty kodu, wyróżnienia, zewnętrzne odnośniki HTTP/HTTPS oraz proste tabele Markdown.
+
+Dodatkowe konwencje rozpoznawane przez czytnik:
+
+- akapit zaczynający się od `Mini-check —` jest wyświetlany jako wyróżniony blok z polem na przewidywanie. Linia nad nim zawiera stały identyfikator `<!-- minicheck: id -->` (zasady w `docs/material_generation.md`). Odpowiedź trafia do `mini_checks[id]` w postępie modułu razem z brzmieniem pytania z chwili zapisu. Jeśli treść pytania później się zmieni, czytnik nadal pokaże odpowiedź i oznaczy ją jako „pytanie zmienione”. Mini-check bez identyfikatora działa, ale jego klucz powstaje z treści, więc zmiana brzmienia odłącza odpowiedź;
+- pozostałe komentarze HTML (`<!-- ... -->` w osobnej linii) są pomijane przy wyświetlaniu;
+- akapit zaczynający się od `W JS` lub `W JavaScript` jest wyświetlany jako ramka porównania z JavaScriptem;
+- nagłówki `##` i `###` tworzą spis treści w prawym panelu, a przeczytane sekcje zapisują się w `completed_sections`.
+
+Zawsze podawaj język bloku kodu — od niego zależy kolorowanie składni. Tabele zapisuj z pionowymi kreskami na brzegach, wierszem separatorów i pustym wierszem przed oraz po tabeli. Pozwala to czytelnie porównywać konstrukcje Pythona i JS oraz przedstawiać przypadki testowe.
 
 ## Ćwiczenia
 
