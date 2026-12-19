@@ -29,6 +29,27 @@ Wynik ma zawierać pola:
 - `limit`: `int` w zakresie 1-20 (domyślnie 5),
 - `metadata`: słownik z `source` (domyślnie `"unknown"`).
 
+### Reguły dla danych niepełnych i błędnych
+
+Przyjmij następujący kontrakt na potrzeby projektu:
+
+- `query` musi być stringiem o długości co najmniej 3 po `strip()`. Przy braku lub niepoprawnej wartości zgłoś błąd `ValueError` z krótkim komunikatem. W Pythonie `raise ValueError("Niepoprawne zapytanie")` sygnalizuje taki błąd.
+- Brak `user_id` daje `"anonymous"`. Jeżeli klucz istnieje, przekształć jego wartość funkcją `str`.
+- `tags` domyślnie jest pustą listą. W przypadku elementów innych niż stringi pomiń je. Niepoprawny typ całej listy zgłasza `ValueError`.
+- Brak `limit` daje 5. Przyjmij liczbę całkowitą lub string reprezentujący liczbę całkowitą, ogranicz wynik do 1–20. Błędne wartości (w tym bool i float) zgłaszają `ValueError`.
+- `metadata` domyślnie jest pustym słownikiem. Niepoprawny typ zgłasza `ValueError`. Pole `source`, jeśli podane, musi być stringiem.
+
+### Przykładowe przypadki do sprawdzenia
+
+| Wejście | Oczekiwane zachowanie |
+|---|---|
+| `{"query": "  ADK  "}` | `query="ADK"`, `limit=5`, pusta lista tagów i domyślne pola |
+| `{"query": " Tools ", "tags": ["AI", "ai", "", "ADK"], "limit": "50"}` | Tagi `["adk", "ai"]`, limit równy 20 |
+| `{"query": "AI"}` | `ValueError`, zbyt krótkie zapytanie |
+| `{"query": "Agent", "limit": "abc"}` | `ValueError`, niepoprawny limit |
+
+Zachowanie błędnych przypadków możesz sprawdzić przez uruchomienie ich osobno. Obsługę wyjątków poznamy szerzej w module 2 i 4.
+
 ## Kroki realizacji
 
 1. Zdefiniuj 2-3 przykładowe payloady testowe (poprawne i błędne).
@@ -45,7 +66,7 @@ Wynik ma zawierać pola:
 
 ## Kryteria ukończenia
 
-- Funkcja zwraca spójny format niezależnie od jakości wejścia.
+- Poprawne dane dają spójny format wyniku, a błędne są odrzucane według określonego kontraktu.
 - Kod jest czytelny i łatwy do testowania.
 - Wykorzystujesz elementy z modułu: `dict`, `list`, `set`, mutowalność, importy.
 - Potrafisz wyjaśnić, które decyzje poprawiają bezpieczeństwo i przewidywalność toola.

@@ -44,6 +44,8 @@ summary.md         -> summary
 
 Nazwy plików pozostają zgodne z obecnym standardem repo.
 
+Czytnik obsługuje nagłówki, akapity, listy punktowane, bloki i fragmenty kodu, wyróżnienia, zewnętrzne odnośniki HTTP/HTTPS oraz proste tabele Markdown. Tabele zapisuj z pionowymi kreskami na brzegach, wierszem separatorów i pustym wierszem przed oraz po tabeli. Pozwala to czytelnie porównywać konstrukcje Pythona i JS oraz przedstawiać przypadki testowe.
+
 ## Ćwiczenia
 
 Ćwiczenie powinno zaczynać się od nagłówka:

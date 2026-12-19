@@ -14,6 +14,9 @@ dist/
 *.pem
 *.key
 
+CLAUDE.local.md
+.claude/settings.local.json
+
 shared/notes/*
 !shared/notes/.gitkeep
 

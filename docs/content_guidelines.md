@@ -135,6 +135,23 @@ Każdy ważny temat powinien zawierać:
 
 Unikaj materiałów składających się tylko z listy punktów.
 
+Moduł ma służyć zarówno do pierwszego przerobienia tematu, jak i do późniejszego wracania po wiedzę potrzebną przy pracy z kodem. Zakłada znajomość programowania w JS/React, lecz tłumaczy od podstaw składnię i mechanizmy specyficzne dla Pythona.
+
+Dla każdego istotnego zagadnienia w `Wyjaśnieniu technicznym`:
+
+- wyjaśnij potrzebne wcześniej pojęcia i pokaż, jaki problem rozwiązuje dana konstrukcja;
+- daj działający przykład z przewidywalnym wynikiem i omów, co dzieje się krok po kroku;
+- pokaż dodatkowy przypadek, w którym zmieniają się dane, zachowanie lub wybór podejścia;
+- omów typowe błędy z przyczyną i sposobem rozpoznania oraz poprawy;
+- zakończ małym pytaniem albo zadaniem, które wymaga zastosowania wiedzy;
+- wskaż związek z ćwiczeniem lub zastosowaniem praktycznym, jeśli pomaga to zrozumieć temat.
+
+Jeżeli przykład używa konstrukcji z późniejszego modułu, wyjaśnij w niezbędnym zakresie, jak ją odczytać, lub użyj prostszego kodu. Przy każdym nowym temacie odróżniaj składnię, zachowanie języka i konwencje zespołowe. W porównaniach z JS pokazuj odpowiedniki na tych samych danych, a przy przykładach z ADK objaśniaj, gdzie dany mechanizm rzeczywiście jest używany.
+
+Organizuj dłuższe rozdziały w podsekcje opisujące konkretne zagadnienia. Uzupełniaj ważne twierdzenia i przykłady odnośnikami do oficjalnej dokumentacji Pythona lub ADK, wskazując dokładny rozdział i wersję, gdy zachowanie zależy od wersji. Na końcu modułu czytelnik powinien umieć samodzielnie rozwiązać ćwiczenia, korzystając z wiedzy podanej w materiale.
+
+Przed uznaniem materiału za gotowy sprawdź, czy wszystkie tematy z planu modułu są rzeczywiście wyjaśnione, a nie tylko wymienione. Uruchom samodzielne przykłady, sprawdź deklarowane wyniki oraz upewnij się, że nie ma niezdefiniowanych nazw lub niejawnych zależności. Fragmenty demonstrujące błędy wyraźnie oznacz. Przy rozwijaniu istniejącej treści zachowaj identyfikatory ćwiczeń i kolejność pytań, do których platforma mogła już zapisać odpowiedzi.
+
 
 # Czytelność
 

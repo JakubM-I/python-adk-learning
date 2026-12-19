@@ -455,6 +455,36 @@ h3 {
   margin-top: 6px;
 }
 
+.markdown-reader a {
+  color: #155e75;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.markdown-table-container {
+  overflow-x: auto;
+  margin: 18px 0;
+}
+
+.markdown-table-container table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #2f4050;
+  font-size: 0.95rem;
+}
+
+.markdown-table-container th,
+.markdown-table-container td {
+  border: 1px solid #d7e0e6;
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown-table-container th {
+  background: #eef3f6;
+}
+
 .markdown-reader code {
   border-radius: 5px;
   background: #eef3f6;

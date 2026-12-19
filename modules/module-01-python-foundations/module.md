@@ -2,32 +2,46 @@
 
 ## O co chodzi w tym module
 
-Celem modułu jest szybkie i praktyczne wejście w podstawy Pythona z perspektywy osoby, która zna już JavaScript/React.
-Skupiamy się na tym, co realnie przyda Ci się przy budowie narzędzi i agentów: składni, kolekcjach, mutowalności, comprehensions i importach.
+Poznasz składnię Pythona i mechanikę pracy z danymi. Zakładam, że znasz programowanie w JavaScript/React, więc pętle, obiekty i funkcje będą Ci znajome. Zwrócimy uwagę na różnice, które mają znaczenie podczas czytania i pisania kodu w Pythonie.
+
+Po przerobieniu modułu powinieneś umieć:
+
+- uruchomić skrypt, czytać wcięcia, warunki i pętle;
+- rozpoznawać podstawowe typy, konwertować wartości i bezpiecznie obsługiwać brak danych;
+- wybierać między `list`, `tuple`, `dict` i `set`;
+- rozumieć tożsamość obiektu, mutację, kopię płytką i głęboką;
+- przekształcać oraz filtrować dane za pomocą pętli i comprehensions;
+- rozdzielić kod między kilka plików i importować potrzebne funkcje.
+
+Proponowana kolejność nauki:
+
+1. Składnia, uruchamianie, typy i tekst.
+2. Warunki, pętle i podstawowe kolekcje.
+3. Mutowalność, kopiowanie i comprehensions.
+4. Importy, zadania praktyczne i mini-projekt.
+
+Każdy blok można wykonać podczas osobnej sesji. Do przykładów wystarcza Python 3.11 lub nowszy i edytor kodu. Przykłady z instalacją zewnętrznych bibliotek pojawią się w późniejszych modułach.
 
 ## Dlaczego ten temat jest ważny w kontekście ADK
 
-W ADK bardzo często przetwarzasz dane wejściowe i wyjściowe narzędzi:
-- czyścisz i mapujesz struktury JSON,
-- budujesz małe transformacje danych,
-- składasz workflow z wielu funkcji.
+Agent często wybiera narzędzie, przekazuje mu argumenty, a kod narzędzia przetwarza je i zwraca wynik. Przed podłączeniem modelu językowego warto umieć samodzielnie przygotować te dane w zwykłym Pythonie.
 
-Jeśli dobrze rozumiesz podstawy Pythona, piszesz krótszy, czytelniejszy i mniej awaryjny kod tooli.
+Wyobraź sobie wyszukiwanie dokumentów. Narzędzie dostaje słownik z zapytaniem, limitem wyników i listą tagów. Być może część pól nie wystąpi, tagi będą się powtarzać, a liczba przyjdzie w postaci tekstu. Całą tę logikę możemy ćwiczyć bez połączenia z modelem.
+
+Umiejętności z tego modułu przydadzą się do normalizacji danych, filtrowania wyników, ochrony wspólnego stanu przed przypadkową mutacją oraz budowania przewidywalnych odpowiedzi narzędzi.
 
 ## Build first — krótki przykład kodu na start
+
+Zapisz poniższy kod jako `normalize.py` i uruchom poleceniem `python3 normalize.py`:
 
 ```python
 from typing import Any
 
 
 def normalize_request(payload: dict[str, Any]) -> dict[str, Any]:
-    # Pobierz listę tagów; jeśli brak, użyj pustej listy
     raw_tags = payload.get("tags", [])
+    tags = [tag.strip().lower() for tag in raw_tags if tag.strip()]
 
-    # Usuń spacje, zamień na lowercase i odfiltruj puste elementy
-    tags = [tag.strip().lower() for tag in raw_tags if tag and tag.strip()]
-
-    # Zwróć nowy słownik, bez mutowania oryginału
     return {
         "user_id": str(payload.get("user_id", "anonymous")),
         "query": payload.get("query", "").strip(),
@@ -45,166 +59,583 @@ print(normalize_request(incoming))
 # {'user_id': '42', 'query': 'Szukaj dokumentacji ADK', 'tags': ['docs', 'adk', 'tools']}
 ```
 
-Co tu jest ważne:
-- `dict` i `list` są podstawowymi nośnikami danych wejściowych,
-- comprehension daje krótki, czytelny zapis transformacji,
-- funkcja zwraca nową strukturę zamiast mutować wejście.
+Odczytaj przykład od dołu. `incoming` to odpowiednik prostego obiektu JS. Wywołanie `normalize_request(incoming)` przekazuje ten słownik do funkcji. `get` pozwala pobrać wartość z domyślną wartością na wypadek brakującego klucza. Funkcja `str` zamienia identyfikator na tekst, a `strip` i `lower` oczyszczają stringi.
 
-Mini-check: dlaczego `payload.get("tags", [])` jest bezpieczniejsze niż `payload["tags"]`?
+Zapis w nawiasach kwadratowych tworzy nową listę z tagów spełniających warunek. W dalszej części przełożymy go na zwykłą pętlę. Zapis `dict[str, Any]` to adnotacja typu oznaczająca słownik z tekstowymi kluczami i wartościami różnych typów. Adnotacje czyta programista oraz narzędzia analizujące kod, a pełne typowanie poznamy w module 4.
+
+W tym przykładzie zakładamy, że podane tagi i zapytanie są stringami. W produkcyjnym narzędziu trzeba także ustalić zachowanie przy błędnych typach. Przećwiczymy rozpoznawanie takich przypadków, a rozbudowaną walidację zrobimy w module 4.
+
+Mini-check — przewidź wynik przy `{"query": "  ADK  "}` bez kluczy `tags` i `user_id`.
 
 ## Intuicja
 
-Myśl o Pythonie jak o "języku do szybkiego porządkowania danych".
-Masz wejście (często słownik po JSON), kilka prostych reguł, czysty wynik.
+Program w Pythonie możesz czytać jako serię operacji na obiektach. Nazwy zmiennych wskazują na obiekty, a funkcje przekształcają dane lub wykonują działania. W praktyce często jest to schemat wejście, walidacja, transformacja, wynik.
 
-Dla developera JS największa zmiana to zwykle:
-- mniej nawiasów i znaków specjalnych,
-- większy nacisk na czytelność,
-- inne domyślne zachowania mutowalności.
+Pomyśl o obiekcie w JS, który przekazujesz do kilku komponentów. Zmiana wspólnej listy „w miejscu” może zmienić to, co zobaczy inny fragment kodu. Podobnie w Pythonie przypisanie listy do nowej nazwy nie kopiuje jej zawartości. Rozróżnienie między obiektem a nazwą pozwoli zrozumieć wiele pozornie dziwnych zachowań.
 
-Python premiuje prosty kod, który za pół roku odczytasz bez bólu.
-
-Pytanie kontrolne: co jest dla Ciebie bardziej czytelne po pierwszym kontakcie: klasyczna pętla `for` czy list comprehension?
+Dobry cel na początek to umieć przeczytać mały skrypt i przewidzieć jego wynik przed uruchomieniem. Tak buduje się intuicję potrzebną później przy debugowaniu narzędzi.
 
 ## Wyjaśnienie techniczne
 
-### 1. Składnia i bloki kodu
+### 1. Uruchamianie, składnia i wcięcia
 
-W Pythonie blok kodu wyznacza wcięcie (najczęściej 4 spacje), a nie `{}`.
+Zapisany w pliku skrypt wykonujesz za pomocą `python3 nazwa.py`. Samo `python3` uruchamia interaktywny interpreter (REPL), gdzie możesz wpisywać pojedyncze wyrażenia. W przykładach korzystamy ze skryptów, ponieważ pozwalają odtworzyć wynik.
+
+W terminalu sprawdź, z jakiego interpretera korzystasz. Na macOS i Linuksie możesz przygotować osobne środowisko do nauki w swoim katalogu roboczym:
+
+```bash
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate
+python --version
+```
+
+Pierwsze polecenie powinno pokazać Python 3.11 lub nowszy. `venv` tworzy katalog z osobnym środowiskiem interpretera i instalowanych bibliotek. Aktywacja ustawia je jako domyślne dla bieżącego terminala. Polecenie `deactivate` kończy pracę w tym środowisku. Przykłady z tego modułu używają wyłącznie Pythona i jego standardowej biblioteki, więc nie potrzebujesz jeszcze instalować pakietów zewnętrznych. Gdy zaczniemy je instalować, warto robić to przez `python -m pip` w aktywnym środowisku, aby skorzystać z właściwego interpretera.
 
 ```python
+is_valid = True
+
 if is_valid:
     result = "ok"
+    print("Wejście zaakceptowane")
 else:
     result = "error"
+
+print(result)
+# Wejście zaakceptowane
+# ok
 ```
 
-To wymusza spójny styl i zmniejsza chaos formatowania.
+Dwukropek rozpoczyna blok, a wcięcie określa należące do niego instrukcje. Standardowo używamy czterech spacji na poziom. Ostatnie `print` ma zerowe wcięcie, więc wykona się niezależnie od wyniku warunku. Błędne wcięcie może zmienić przebieg programu lub wywołać `IndentationError`.
 
-### 2. Podstawowe kolekcje
+Nazwy w Pythonie tworzymy przez przypisanie, na przykład `result = "ok"`. Nie trzeba deklarować ich słowami `let` lub `const`. Stosujemy konwencję `snake_case` dla zmiennych i funkcji, np. `max_results`. Wielkie litery w `MAX_LIMIT` sygnalizują stałą według konwencji, ale interpreter nadal pozwala przypisać do niej inną wartość.
 
-- `list`: uporządkowana, mutowalna (`append`, `pop`, modyfikacja elementów)
-- `tuple`: uporządkowana, niemutowalna (dobre do stałych rekordów)
-- `dict`: mapowanie klucz -> wartość
-- `set`: zbiór unikalnych elementów
+`#` rozpoczyna komentarz. Instrukcji zwykle nie kończy się średnikiem. Długie wyrażenia można dzielić na wiersze wewnątrz nawiasów.
+
+Kiedy czytasz błąd Pythona, spójrz na końcowy typ wyjątku i jego opis, a następnie na wskazany plik oraz numer linii. `SyntaxError` dotyczy składni, `NameError` oznacza nieznaną nazwę, `TypeError` niepoprawne użycie typu, a `ValueError` nieodpowiednią wartość dla określonej operacji.
+
+Mini-check — co się zmieni, jeśli ostatni `print(result)` przesuniesz o cztery spacje w prawo?
+
+### 2. Podstawowe typy, konwersje i tekst
 
 ```python
-names = ["Ada", "Bob", "Ada"]
-unique_names = set(names)  # {'Ada', 'Bob'}
-profile = {"name": "Ada", "role": "developer"}
-point = (10, 20)
+query = "  Szukaj ADK  "
+limit = "5"
+enabled = True
+missing = None
+
+print(type(query).__name__)  # str
+print(type(limit).__name__)  # str
+print(int(limit) + 1)       # 6
+print(f"Zapytanie: {query.strip()}")
+# Zapytanie: Szukaj ADK
+print(enabled, missing)     # True None
 ```
 
-### 3. Mutowalność
+Najczęściej spotkasz te typy:
 
-Mutowalny obiekt można zmienić "w miejscu" (`list`, `dict`, `set`).
-Niemutowalny tworzy nową wartość (`tuple`, `str`, `int`).
+| Typ | Przykład | Znaczenie |
+|---|---|---|
+| `str` | `"agent"` | Tekst Unicode |
+| `int` | `5` | Liczba całkowita |
+| `float` | `0.75` | Liczba zmiennoprzecinkowa |
+| `bool` | `True`, `False` | Wartość logiczna |
+| `NoneType` | `None` | Jawny brak wartości |
+
+Python jest dynamicznie typowany. Obiekt posiada typ, a nazwa może zacząć wskazywać na inny obiekt. `type(x)` pozwala sprawdzić konkretny typ, natomiast `isinstance(x, str)` sprawdza, czy obiekt należy do danego typu (również przez dziedziczenie).
+
+W Pythonie `"5" + 1` powoduje `TypeError`. Jeśli wejście pochodzi z JSON albo formularza, świadomie zdecyduj, czy zamieniasz tekst na liczbę. `int("5")` działa, a `int("5.5")` i `int("abc")` zgłaszają `ValueError`. Konwersja `int(5.9)` odrzuca część ułamkową, więc nie nadaje się do walidacji danych, jeżeli ułamek ma być odrzucony. Operator `/` wykonuje dzielenie dające wynik zmiennoprzecinkowy, a `//` dzielenie z zaokrągleniem w dół.
+
+Python ma szczególną regułę, zgodnie z którą `bool` jest podtypem `int`. Dlatego `isinstance(True, int)` daje `True`, a `int(True)` daje 1. Przy walidacji liczby wyników w narzędziu warto jawnie odrzucić flagę logiczną. Przykładowy przebieg dla liczby podanej jako tekst wygląda tak:
+
+```python
+for value in ["5", "abc", True, 2.5]:
+    if isinstance(value, bool) or not isinstance(value, (str, int)):
+        print("Niepoprawny typ")
+        continue
+
+    try:
+        number = int(value)
+    except ValueError:
+        print("Niepoprawna liczba")
+    else:
+        print(number)
+# 5
+# Niepoprawna liczba
+# Niepoprawny typ
+# Niepoprawny typ
+```
+
+`try` wykonuje operację, która może zgłosić wyjątek. `except ValueError` pozwala zareagować na błąd konwersji, a blok `else` wykona się, jeżeli operacja się powiedzie. Widzisz tu podstawową kontrolę typu przed konwersją oraz kontrolę wartości podczas konwersji. Mechanizm wyjątków rozwiniemy w module 2 i 4.
+
+Najczęściej potrzebne operacje na tekście:
+
+```python
+raw = "  ADK Tools  "
+clean = raw.strip().lower()
+print(clean)               # adk tools
+print(clean.split())       # ['adk', 'tools']
+print("-".join(clean.split()))  # adk-tools
+print(len(clean))          # 9
+print(raw)                 # oryginał zachowuje spacje i wielkie litery
+```
+
+- `strip()` usuwa białe znaki na brzegach tekstu, zachowując znaki wewnątrz.
+- `lower()` zwraca tekst z małymi literami.
+- `split()` bez argumentu rozdziela tekst według białych znaków.
+- `"separator".join(lista)` łączy elementy tekstowe separatorem.
+- F-string, np. `f"Limit: {limit}"`, pozwala umieścić wynik wyrażenia w tekście. Jest podobny do template literals w JS.
+
+String jest niemutowalny. Metody takie jak `strip()` zwracają wartość, której trzeba użyć lub przypisać. Wywołanie samego `raw.strip()` nie zmieni obiektu wskazywanego przez `raw`.
+
+Mini-check — jaka jest różnica między `str(None)` a `None`? Czy pusty string i string zawierający jedną spację mają tę samą długość?
+
+### 3. Warunki, brak danych i pętle
+
+```python
+raw_query = "   "
+limit = 0
+
+if not raw_query.strip():
+    print("Puste zapytanie")
+
+if limit < 1:
+    limit = 1
+elif limit > 20:
+    limit = 20
+
+print(limit)  # 1
+```
+
+Python używa `if`, `elif` oraz `else`. Operatory logiczne to `and`, `or`, `not`. `==` porównuje wartości, `!=` sprawdza ich nierówność. Możesz także zapisać `1 <= limit <= 20`, co sprawdzi oba ograniczenia bez powtarzania nazwy.
+
+W warunkach Python traktuje `None`, `False`, liczbową wartość zero i puste kolekcje lub tekst jako fałsz. Wszystkie niepuste stringi, także `"False"` i `"0"`, są prawdziwe.
+
+```python
+for value in [None, 0, "", [], "0", "False"]:
+    print(repr(value), bool(value))
+# None False
+# 0 False
+# '' False
+# [] False
+# '0' True
+# 'False' True
+```
+
+`repr` pokazuje reprezentację wartości z wyróżnionym tekstem. Pusta lista jest w Pythonie fałszywa, a w JS `Boolean([])` jest prawdziwe. To ważne przy przenoszeniu logiki.
+
+`x or fallback` wybiera pierwszą prawdziwą wartość lub wartość zastępczą. Przy `limit = 0` może to zgubić celowo podane zero. Jeżeli chcesz wykryć tylko jawny brak wartości, użyj `x is None`. Jeżeli chcesz odróżnić brak klucza słownika od wartości `None`, sprawdź obecność klucza.
+
+Pythonowa pętla `for` przechodzi po elementach iterowalnego obiektu, podobnie do `for...of` w JS. `enumerate` daje jednocześnie indeks i element, `range(n)` generuje kolejne liczby od zera do `n-1`.
+
+```python
+tags = ["AI", "", "ADK"]
+for index, tag in enumerate(tags, start=1):
+    if not tag:
+        continue
+    print(index, tag.lower())
+# 1 ai
+# 3 adk
+
+for attempt in range(1, 4):
+    print(f"Próba {attempt}")
+    if attempt == 2:
+        break
+# Próba 1
+# Próba 2
+```
+
+`continue` przechodzi do następnego obrotu pętli, `break` kończy bieżącą pętlę. Gdy liczba iteracji zależy od warunku, możesz użyć `while`, np. ponawiać operację do wyczerpania limitu prób. Pamiętaj zmieniać stan, od którego warunek zależy, aby uniknąć nieskończonej pętli.
+
+Mini-check — jaki będzie wynik `list(range(2, 5))`? Czym różnią się wyniki `bool([])` oraz `bool([0])`?
+
+### 4. Listy i tuple — dane uporządkowane
+
+Lista przechowuje elementy w kolejności, może zawierać duplikaty i pozwala zmieniać zawartość. Pasuje do serii wiadomości, listy wyników i kroków workflow.
+
+```python
+tools = ["search", "summarize", "export"]
+print(tools[0])       # search
+print(tools[-1])      # export
+print(tools[1:])      # ['summarize', 'export']
+tools.append("log")
+tools[1] = "review"
+removed = tools.pop()
+print(removed)        # log
+print(tools)          # ['search', 'review', 'export']
+```
+
+Indeksy zaczynają się od zera. Indeksy ujemne liczą od końca. Slice `tools[start:stop]` zawiera elementy od `start` do miejsca poprzedzającego `stop`. Pominięta granica oznacza początek lub koniec. Slice listy tworzy płytką kopię wybranego obszaru. Bezpośredni dostęp poza zakresem zgłasza `IndexError`, podczas gdy slice może zwrócić krótszą lub pustą listę.
+
+| Operacja na liście | Zachowanie |
+|---|---|
+| `append(x)` | Dodaje jeden element |
+| `extend(items)` | Dodaje kolejne elementy z podanej kolekcji |
+| `pop()` | Usuwa i zwraca ostatni element |
+| `remove(x)` | Usuwa pierwsze wystąpienie wartości |
+| `sort()` | Sortuje istniejącą listę na miejscu |
+| `sorted(items)` | Tworzy nową posortowaną listę |
+
+```python
+original = [3, 1, 2]
+ordered = sorted(original)
+print(original, ordered)  # [3, 1, 2] [1, 2, 3]
+original.sort()
+print(original)           # [1, 2, 3]
+```
+
+Większość metod modyfikujących listę w miejscu zwraca `None`. Zapis `original = original.sort()` spowodowałby utratę nazwy wskazującej na listę.
+
+Tuple (krotka) przechowuje uporządkowane elementy jak lista, lecz nie można przypisać jej nowego elementu pod indeksem, dopisać elementów albo zmienić jej długości. Przykładem jest para danych używana wewnątrz funkcji.
+
+```python
+result = ("search", 5)
+name, count = result
+one_item = ("search",)
+print(name, count)          # search 5
+print(type(one_item).__name__)  # tuple
+```
+
+Rozpakowanie (unpacking) pozwala przypisać elementy do osobnych nazw. Jednoelementowa krotka potrzebuje przecinka. `("search")` jest zwykłym stringiem w nawiasach.
+
+Krotka może zawierać mutowalny obiekt, np. listę. Sama krotka ma ustalone elementy, ale lista zawarta w niej wciąż może zmieniać wnętrze.
+
+Mini-check — kiedy w kodzie narzędzia wybrałbyś `sorted()`, a kiedy `.sort()`? Jak odczytasz drugi i trzeci element listy przez slice?
+
+### 5. Słowniki (dict) — dane nazwane kluczami
+
+Słownik przypomina obiekt lub `Map` z JS. Zawiera pary klucz-wartość. Każdy klucz jest unikalny, a wartości mogą być dowolnymi obiektami. Python zachowuje kolejność wstawiania kluczy.
+
+```python
+payload = {"query": "ADK", "limit": 0, "source": None}
+
+print(payload["query"])               # ADK
+print(payload.get("tags", []))        # []
+print(payload.get("limit", 5))        # 0
+print(payload.get("source", "api"))   # None
+print("tags" in payload)              # False
+
+payload["limit"] = 10
+for key, value in payload.items():
+    print(key, value)
+# query ADK
+# limit 10
+# source None
+```
+
+Bezpośredni dostęp `payload["query"]` zgłasza `KeyError`, gdy klucz nie istnieje. Jest dobry dla pól wymaganych, jeśli wywołujący ma zagwarantować ich obecność. `get(key, default)` zwraca podaną wartość domyślną wyłącznie przy braku klucza. Jeżeli klucz istnieje i zawiera `None`, `get` zwróci `None`. Operator `in` dla słownika sprawdza klucze.
+
+Pętla `for key in payload` również iteruje po kluczach. `payload.values()` udostępnia wartości, `payload.items()` pary (klucz, wartość). W praktyce można je rozpakować od razu do dwóch nazw.
+
+Możesz tworzyć nowe słowniki na podstawie innych, korzystając z rozpakowania:
+
+```python
+defaults = {"limit": 5, "source": "web"}
+user_config = {"limit": 10}
+merged = {**defaults, **user_config}
+print(merged)    # {'limit': 10, 'source': 'web'}
+print(defaults)  # {'limit': 5, 'source': 'web'}
+```
+
+Przy kolizji kluczy późniejsze wartości wygrywają. To odpowiednik `{ ...defaults, ...userConfig }` w JS. Nowy słownik nadal może współdzielić zagnieżdżone obiekty z wejściem.
+
+Klucze muszą być hashowalne, czyli mieć stabilny hash zgodny z regułami równości. Typowe klucze to stringi, liczby i krotki zawierające hashowalne elementy. Lista jako klucz powoduje `TypeError`. W danych JSON używaj tekstowych kluczy.
+
+Mini-check — dla `{"limit": None}` przewidź wyniki `payload.get("limit", 5)` oraz `"limit" in payload`.
+
+### 6. Zbiory (set) — unikalność i przynależność
+
+Zbiory przechowują unikalne, hashowalne elementy. Nadają się do deduplikacji, sprawdzania dopuszczonych wartości i porównywania zbiorów danych.
+
+```python
+requested = {"search", "review", "export"}
+allowed = {"search", "review"}
+
+print(sorted(requested & allowed))  # ['review', 'search']
+print(sorted(requested - allowed))  # ['export']
+print("review" in allowed)          # True
+
+tags = ["ai", "adk", "ai"]
+print(sorted(set(tags)))            # ['adk', 'ai']
+```
+
+`a & b` tworzy część wspólną, `a | b` sumę, `a - b` różnicę. Operacje przynależności są zazwyczaj szybkie dzięki hashowaniu, także dla dużych zbiorów. Zbiór nie zapewnia kolejności elementów, więc do stabilnego wyniku użyj `sorted`, jeśli kolejność alfabetyczna jest właściwa.
+
+Pusty zbiór tworzysz jako `set()`, ponieważ `{}` jest pustym słownikiem. `set` nie obsługuje indeksów. Standardowy JSON nie ma typu zbioru. Do narzędzia zwracającego dane serializowalne do JSON użyj listy, np. `sorted(allowed)`.
+
+Jeśli deduplikujesz listę i chcesz zachować kolejność pierwszych wystąpień, możesz wykorzystać uporządkowane klucze słownika:
+
+```python
+tags = ["ai", "adk", "ai"]
+unique = list(dict.fromkeys(tags))
+print(unique)  # ['ai', 'adk']
+```
+
+Mini-check — które podejście wybierzesz dla znaczników w wyniku wyszukiwania, jeśli kolejność użytkownika ma znaczenie?
+
+### 7. Mutowalność, przypisanie, równość i kopiowanie
+
+W Pythonie przypisanie tworzy powiązanie nazwy z obiektem. Dwie nazwy mogą wskazywać na ten sam obiekt. Zmiana obiektu zostanie wtedy dostrzeżona przez obie nazwy.
 
 ```python
 a = [1, 2]
 b = a
 b.append(3)
-print(a)  # [1, 2, 3]
+
+print(a)       # [1, 2, 3]
+print(a is b)  # True
+
+b = [0]
+print(a)       # [1, 2, 3]
+print(b)       # [0]
+print(a is b)  # False
 ```
 
-To częste źródło błędów w kodzie narzędzi.
+`append` zmienił wspólną listę, natomiast `b = [0]` zmieniło wskazanie nazwy `b`. Takie zachowanie masz również przy obiektach i tablicach w JS.
 
-### 4. Comprehensions
+Typy mutowalne, np. `list`, `dict` i `set`, pozwalają zmieniać zawartość. Obiektów niemutowalnych, np. `int`, `str` czy `tuple`, nie da się modyfikować w ten sposób. Przy `number += 1` dla liczby nazwa zaczyna wskazywać na wynik operacji.
 
-Comprehension to skrót do tworzenia nowych kolekcji na podstawie istniejących.
+**Równość a tożsamość.**
 
 ```python
-nums = [1, 2, 3, 4, 5]
-even_squares = [n * n for n in nums if n % 2 == 0]
-# [4, 16]
+x = [1, 2]
+y = [1, 2]
+print(x == y)  # True
+print(x is y)  # False
 ```
 
-Są szybkie i czytelne, o ile logika jest prosta.
+`==` porównuje wartość obiektów według reguły danego typu. `is` sprawdza, czy obie nazwy wskazują na dokładnie ten sam obiekt. `is None` służy do sprawdzania wartości `None`. Nie używaj `is` do porównania tekstów lub liczb. Niektóre obiekty niemutowalne interpreter może współdzielić, co mogłoby dać mylący wynik tożsamości.
 
-### 5. Importy
+**Kopia płytka i głęboka.** `list.copy()` i `dict.copy()` tworzą nowy pojemnik, lecz jego elementy wskazują na dotychczasowe obiekty. To działa jak spread w JS dla zagnieżdżonych danych.
 
-Importuj moduły jawnie i lokalnie logicznie:
+```python
+from copy import deepcopy
+
+source = {"tags": ["ai"], "limit": 5}
+shallow = source.copy()
+deep = deepcopy(source)
+
+shallow["limit"] = 10
+shallow["tags"].append("adk")
+print(source)   # {'tags': ['ai', 'adk'], 'limit': 5}
+print(shallow)  # {'tags': ['ai', 'adk'], 'limit': 10}
+print(deep)     # {'tags': ['ai'], 'limit': 5}
+```
+
+Zmiana klucza `limit` w płytkiej kopii nie wpływa na oryginalny słownik, ale lista `tags` pozostała współdzielona. `deepcopy` kopiuje zagnieżdżone dane rekurencyjnie w typowym złożonym obiekcie.
+
+Przy kodzie przetwarzającym payload często najlepiej jawnie zbudować wynik zawierający tylko potrzebne nowe struktury. Pełne głębokie kopiowanie dużego stanu ma koszt czasu i pamięci, a niektóre obiekty, np. zasoby zewnętrzne, nie powinny być w ten sposób kopiowane.
+
+Mini-check — co zmieni się w powyższym przykładzie, gdy zamiast `shallow["tags"].append("adk")` zapiszesz `shallow["tags"] = ["new"]`?
+
+### 8. Comprehensions i wbudowane funkcje agregujące
+
+Zacznijmy od zwykłej pętli, aby było widać wszystkie kroki.
+
+```python
+raw = ["  AI", "", "ADK ", "  "]
+cleaned = []
+
+for value in raw:
+    if value.strip():
+        cleaned.append(value.strip().lower())
+
+print(cleaned)  # ['ai', 'adk']
+```
+
+To samo można zapisać jako list comprehension:
+
+```python
+raw = ["  AI", "", "ADK ", "  "]
+cleaned = [value.strip().lower() for value in raw if value.strip()]
+print(cleaned)  # ['ai', 'adk']
+```
+
+Wzorzec to `[wyrażenie for element in kolekcja if warunek]`. Czytaj go od `for`: dla każdego elementu sprawdź opcjonalny warunek, a jeśli przejdzie, oblicz wyrażenie z lewej strony. Wynik to nowa lista.
+
+Analogicznie możesz zbudować słownik oraz zbiór:
+
+```python
+names = ["ai", "adk", "ai"]
+lengths = {name: len(name) for name in names}
+unique = {name.upper() for name in names}
+print(lengths)         # {'ai': 2, 'adk': 3}
+print(sorted(unique))  # ['ADK', 'AI']
+```
+
+Generator expression używa okrągłych nawiasów. Wytwarza wartości na żądanie, zamiast od razu przechowywać listę. To przydatne, gdy rezultat konsumujesz funkcją agregującą.
+
+```python
+scores = [2, 5, 1]
+print(sum(score * 2 for score in scores))  # 16
+print(any(score > 4 for score in scores))  # True
+print(all(score > 0 for score in scores))  # True
+```
+
+`sum` agreguje liczby, `any` sprawdza, czy jest co najmniej jedna prawdziwa wartość, a `all` czy wszystkie są prawdziwe. `all([])` jest `True`, a `any([])` jest `False`. Jeżeli wymagane są przynajmniej jedne dane, sprawdź też ich obecność.
+
+`zip(a, b)` pozwala przechodzić równolegle po odpowiadających sobie elementach dwóch kolekcji. Domyślnie kończy się przy krótszym wejściu. Przy spodziewanej równej długości można użyć `zip(a, b, strict=True)`, aby nierówna długość zgłosiła błąd.
+
+```python
+names = ["search", "review"]
+times = [120, 45]
+durations = dict(zip(names, times, strict=True))
+print(durations)  # {'search': 120, 'review': 45}
+```
+
+Comprehension jest odpowiednikiem połączenia `filter` i `map` w JS. Dobrze nadaje się do prostej transformacji. Gdy potrzebujesz kilku warunków, obsługi błędnego rekordu z logowaniem albo dalszych działań, zwykła pętla jest łatwiejsza do debugowania.
+
+Mini-check — zapisz w comprehension nazwy narzędzi, których czas wykonania przekroczył 100 ms.
+
+### 9. Importy, moduły i uruchamianie kodu
+
+Moduł to plik `.py`, który może udostępniać funkcje, klasy lub wartości innym plikom. Python zawiera bibliotekę standardową, więc np. moduł `json` jest dostępny bez instalacji.
 
 ```python
 import json
 from pathlib import Path
+
+payload = {"query": "ADK", "tags": ["ai"]}
+print(json.dumps(payload))  # {"query": "ADK", "tags": ["ai"]}
+print(Path("data") / "input.json")  # data/input.json na macOS i Linuksie
 ```
 
-Dzięki temu łatwiej znaleźć zależności i testować kod.
+`import json` udostępnia nazwę modułu, a `from pathlib import Path` konkretną nazwę zawartą w module. Alias można ustawić przez `as`. Wybieraj sposób importu, który zachowuje jasne pochodzenie używanych nazw.
 
-Mini-zadanie: napisz comprehension, które z listy `['  A', 'b ', '', 'C']` zrobi `['a', 'b', 'c']`.
+Wypróbuj własny moduł. Utwórz pliki w jednym katalogu.
+
+Plik `text_utils.py`:
+
+```python
+def clean_text(text: str) -> str:
+    return text.strip().lower()
+```
+
+Plik `main.py`:
+
+```python
+from text_utils import clean_text
+
+
+if __name__ == "__main__":
+    print(clean_text("  ADK  "))  # adk
+```
+
+Uruchom w katalogu zawierającym te pliki `python3 main.py`. Podczas pierwszego importu modułu Python wykonuje jego kod na najwyższym poziomie i zwykle zapisuje moduł w pamięci na potrzeby dalszych importów w tym procesie. Dlatego kod demonstracyjny i uruchomieniowy umieszczamy w bloku `if __name__ == "__main__":`. Przy bezpośrednim uruchomieniu pliku jego `__name__` to `"__main__"`, a przy imporcie jego rzeczywista nazwa modułu.
+
+Pakiet organizuje powiązane moduły w katalogu. Zwykłe pakiety często mają `__init__.py`. Gdy projekt korzysta z pakietów, polecenie `python3 -m nazwa_pakietu.modul` pozwala uruchomić moduł z zachowaniem kontekstu pakietu. To przyda się przy pracy z backendem i agentami.
+
+Uważaj na nazywanie własnych plików jak moduły standardowe, np. `json.py`. Python przeszukuje określone miejsca importu i może znaleźć Twój plik przed modułem, którego oczekiwałeś.
+
+Mini-check — co wyświetli `python3 -c "import main"` z powyższych plików? Dlaczego?
 
 ## Porównanie z JavaScript / innym podejściem
 
-- Bloki: Python używa wcięć, JS używa `{}`.
-- Brak `++` i `--`: w Pythonie częściej używasz jawnych operacji (`x += 1`).
-- Kolekcje: `dict` jest bardziej centralny niż obiekt w JS do pracy z danymi aplikacyjnymi.
-- Comprehensions vs `map/filter`: Pythonowy zapis bywa krótszy, ale przy zbyt złożonej logice lepiej wrócić do zwykłej pętli.
-- Importy: oba języki mają moduły, ale Python zwykle trzyma prostszą strukturę bez bundlera.
+| Problem | Python | JavaScript |
+|---|---|---|
+| Blok instrukcji | Wcięcia i dwukropek | Nawiasy klamrowe |
+| Jawny brak wartości | `None` | `null`, `undefined` |
+| Pusta kolekcja w warunku | Fałsz | Pusta tablica lub obiekt są prawdziwe |
+| Złożenie tekstu | `f"{name}: {n}"` | Template literal |
+| Transformacja z filtrem | Comprehension | `.filter().map()` |
+| Filtrowanie unikalności | `set` | `Set` |
+| Kopiowanie płytkie słownika | `dict.copy()`, `{**d}` | `{ ...d }` |
+| Równość kolekcji | `==` porównuje zawartość typowych list i słowników | `===` porównuje tożsamość obiektów |
+| Przynależność elementu | `item in items` | `.includes()`, `.has()` |
 
-Perspektywa backendowa: Pythonowe transformacje danych często są bliżej logiki biznesowej niż "manipulacji UI", więc czytelność przepływu danych jest krytyczna.
+Przykład na tych samych danych w obu językach:
 
-Pytanie: kiedy w JS użyłbyś `map().filter()`, a w Pythonie lepiej napisać zwykły `for` zamiast comprehension?
+```python
+data = [" AI ", "", " ADK"]
+print([x.strip().lower() for x in data if x.strip()])
+# ['ai', 'adk']
+```
+
+```javascript
+const data = [" AI ", "", " ADK"];
+console.log(data.filter(x => x.trim()).map(x => x.trim().toLowerCase()));
+// ['ai', 'adk']
+```
+
+W Pythonie nazwy metod i składnia są inne, ale cel i logiczne kroki są te same. Warto dostrzegać też różnice semantyczne. Dwie niezależnie stworzone listy z tą samą zawartością są w Pythonie równe przez `==`, a w JS dwie osobne tablice dają `false` dla porównania `===`.
 
 ## Typowe pułapki
 
-- Używanie mutowalnych wartości domyślnych w funkcji (`def f(items=[])`).
-- Zakładanie, że kopiowanie przez przypisanie tworzy nową listę/słownik.
-- Zbyt rozbudowane comprehensions, których nikt nie rozumie.
-- Mylenie `is` z `==`.
-- Nadpisywanie nazw modułów, np. plik `json.py` w projekcie.
+- **Niezdefiniowana nazwa i złe wcięcie.** Sprawdź najpierw wskazaną linię i poziom bloku. Kod może działać dla jednego warunku, ale w innej gałęzi odwoływać się do wartości, której jeszcze nie przypisano.
+- **Brak klucza, wartość `None` i pusta wartość.** Każdy przypadek może mieć inne znaczenie w kontrakcie narzędzia. `get` i `or` mają różne reguły wyboru wartości zastępczej.
+- **Konwersja bez sprawdzenia wejścia.** `int("abc")` przerywa normalny przebieg programu. Przygotuj przypadki błędne i zdefiniuj odpowiedź na nie.
+- **Przypisanie wyniku metody modyfikującej listę.** `data = data.sort()` jest błędem, bo `sort` zwraca `None`. Użyj `data.sort()` albo `data = sorted(data)` zależnie od oczekiwanej mutacji.
+- **Współdzielone dane po płytkiej kopii.** Kopiowanie zewnętrznego słownika nie izoluje zagnieżdżonych list. Sprawdź, który obiekt zmieniasz.
+- **Mylenie `is` i `==`.** Może prowadzić do błędnego rozpoznania równej wartości. Dla tekstu wybierz `==`, dla jawnego braku `is None`.
+- **Niestabilna kolejność wyników.** Zbiór usuwa duplikaty, ale nie określa kolejności. Jeżeli porządek jest częścią kontraktu, ustal go jawnie.
+- **Mutowalny argument domyślny.** `def f(items=[])` może na kolejnych wywołaniach używać tej samej listy. Moduł 2 wyjaśni mechanizm i poprawny wzorzec.
+- **Skutki uboczne importu.** Kod na najwyższym poziomie modułu może wykonać się przy imporcie. Uruchomienie skryptu trzymaj w bloku `__main__`.
 
-Krótki test: co się stanie, jeśli dwa miejsca kodu trzymają referencję do tej samej listy i jedno z nich zrobi `append`?
+Pytanie kontrolne — dla `payload = {"limit": 0}`, co zwróci `payload.get("limit", 5) or 5` i dlaczego?
 
 ## Dlaczego tak, a nie inaczej
 
-Ten zestaw tematów jest na start, bo daje największy zwrot w praktyce ADK:
-- większość pracy to wejście/wyjście funkcji i transformacje,
-- dobre nawyki mutowalności ograniczają "dziwne" bugi,
-- importy i struktura plików przygotowują grunt pod większe moduły.
+W Pythonie często dobieramy strukturę danych do operacji, którą będziemy wykonywać. Listę wybieramy dla sekwencji wyników, słownik do danych nazwanych, zbiór do unikalności i krotkę do stałej struktury. Jedna kolekcja może być prawidłowa na wejściu, a inna przydatna wewnątrz algorytmu.
 
-Kompromis: nie wchodzimy jeszcze głęboko w klasy i typowanie zaawansowane.
-Zysk: szybciej budujesz działające rzeczy i rozumiesz, co się dzieje w kodzie.
+Ważna decyzja dotyczy mutacji. Modyfikowanie istniejącej listy oszczędza tworzenie kolejnego pojemnika i bywa sensowne wewnątrz funkcji, która sama tę listę utworzyła. Tworzenie nowego wyniku upraszcza rozumowanie, jeśli obiekt otrzymaliśmy z zewnątrz lub jest współdzielony z innymi krokami workflow.
+
+Krótkie konstrukcje są przydatne przy prostych przekształceniach. Jeśli warunek, konwersja i obsługa błędu tworzą wieloetapową operację, jawne instrukcje pozwalają lepiej zobaczyć mechanizm i znaleźć problem. Warto oceniać czytelność z perspektywy osoby, która w przyszłości będzie zmieniała kod.
 
 ## Kiedy używać, a kiedy nie
 
-Używaj tych technik, gdy:
-- piszesz małe i średnie funkcje narzędzi,
-- porządkujesz dane z API,
-- tworzysz warstwę "przed" i "po" wywołaniu narzędzia.
+- Użyj `get` z wartością domyślną, jeżeli brak pola jest prawidłowym przypadkiem. Dla obowiązkowego pola zastosuj jasno określoną walidację.
+- Użyj `set` przy sprawdzaniu dozwolonych identyfikatorów. Jeśli kolejność jest istotna dla użytkownika, zwróć listę z ustaloną kolejnością.
+- Buduj nowy wynik przy normalizacji danych pobranych z zewnętrznego systemu. Głęboka kopia jest uzasadniona, gdy celowo potrzebujesz niezależnego zagnieżdżonego stanu.
+- Wykorzystaj comprehension do oczyszczenia listy jednolitych rekordów. Zwykła pętla będzie wygodniejsza, jeżeli potrzebujesz zachować informację o powodach odrzucenia poszczególnych rekordów.
 
-Nie wystarczą same podstawy, gdy:
-- model domeny robi się większy (wtedy klasy/dataclasses),
-- wejścia/wyjścia są złożone (wtedy solidne typowanie i walidacja),
-- pojawia się dużo I/O (wtedy async).
-
-Mini-scenariusz: masz 4 kolejne transformacje danych. Czy trzymać je w jednej ogromnej funkcji, czy rozbić na mniejsze? Dlaczego?
+Gdy rośnie liczba pól i reguł walidacji, potrzebujesz jawnych kontraktów funkcji oraz modeli danych. Tematy te rozwiną moduły 2–4.
 
 ## Przykład praktyczny w kontekście ADK
 
-Załóżmy, że tool wyszukujący dokumenty dostaje dane od użytkownika i musi oddać uporządkowany payload.
+Załóżmy, że narzędzie wyszukujące dostaje dane po stronie Pythona. Chcemy przekazać je do kolejnej funkcji w spójnym formacie. Przykład przyjmuje określone typy pól i jawnie rozpoznaje dwa najczęstsze przypadki błędnego wejścia.
 
 ```python
-from typing import Any
+def prepare_search_input(raw: dict) -> dict:
+    query = raw.get("query", "")
+    tags = raw.get("tags", [])
 
+    if not isinstance(query, str) or not query.strip():
+        return {"status": "error", "message": "Puste lub nieprawidłowe zapytanie"}
 
-def prepare_search_input(raw: dict[str, Any]) -> dict[str, Any]:
-    query = raw.get("query", "").strip()
-    tags = [t.strip().lower() for t in raw.get("tags", []) if t and t.strip()]
+    if not isinstance(tags, list):
+        return {"status": "error", "message": "Tagi muszą być listą"}
 
-    # set usuwa duplikaty, sorted daje stabilny wynik
-    normalized_tags = sorted(set(tags))
+    cleaned = []
+    for tag in tags:
+        if isinstance(tag, str) and tag.strip():
+            cleaned.append(tag.strip().lower())
 
     return {
-        "query": query,
-        "tags": normalized_tags,
-        "limit": int(raw.get("limit", 5)),
+        "status": "ok",
+        "query": query.strip(),
+        "tags": sorted(set(cleaned)),
     }
+
+
+incoming = {"query": "  ADK  ", "tags": ["Python", "python", "", None]}
+print(prepare_search_input(incoming))
+# {'status': 'ok', 'query': 'ADK', 'tags': ['python']}
+print(prepare_search_input({"query": " "}))
+# {'status': 'error', 'message': 'Puste lub nieprawidłowe zapytanie'}
 ```
 
-To jest dokładnie ten typ kodu, który piszesz przy integracji tooli: mały, przewidywalny, łatwy do przetestowania.
+Mamy tu decyzję dotyczącą kontraktu. Błędna lista tagów powoduje zwrot błędu, a niepoprawny pojedynczy tag zostaje pominięty. W innym narzędziu można przyjąć bardziej rygorystyczne zasady, ważne jednak, by były przewidywalne. Poprawnie znormalizowany wynik korzysta z typów, które łatwo zapisać w JSON.
 
-Pytanie praktyczne: jak zabezpieczysz `limit`, żeby wartość ujemna albo ogromna nie psuła działania toola?
+W module 2 rozszerzymy to podejście o podpis funkcji, docstring i wyraźne reguły dla wywołującego.
+
+## Dokumentacja do dalszego czytania
+
+- [Python 3.11 — wprowadzenie do składni, liczb i tekstu](https://docs.python.org/3.11/tutorial/introduction.html)
+- [Python 3.11 — sterowanie przepływem programu](https://docs.python.org/3.11/tutorial/controlflow.html)
+- [Python 3.11 — struktury danych](https://docs.python.org/3.11/tutorial/datastructures.html)
+- [Python 3.11 — typy wbudowane i reguły truthiness](https://docs.python.org/3.11/library/stdtypes.html)
+- [Python 3.11 — kopiowanie obiektów](https://docs.python.org/3.11/library/copy.html)
+- [Python 3.11 — moduły i pakiety](https://docs.python.org/3.11/tutorial/modules.html)
 
 ## Pytanie sprawdzające
 

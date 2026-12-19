@@ -8,6 +8,22 @@
 - Comprehensions przyspieszają transformacje, ale wymagają umiaru.
 - Importy i podział kodu na moduły ułatwiają rozwój i testowanie.
 
+## Ściąga do pracy z kodem
+
+| Potrzeba | Konstrukcja |
+|---|---|
+| Przejście po elementach listy | `for item in items` |
+| Indeks i element | `enumerate(items)` |
+| Pobranie pola opcjonalnego | `data.get("key", default)` |
+| Sprawdzenie obecności klucza | `"key" in data` |
+| Rozpoznanie jawnego braku wartości | `value is None` |
+| Przefiltrowana lista | `[x for x in items if x]` |
+| Nowa posortowana lista | `sorted(items)` |
+| Unikalne elementy z kolejnością pierwszego wystąpienia | `list(dict.fromkeys(items))` |
+| Płytka kopia listy lub słownika | `items.copy()` |
+| Niezależna kopia typowej zagnieżdżonej struktury | `deepcopy(items)` z modułu `copy` |
+| Uruchomienie pliku | `python3 main.py` |
+
 ## Checklista
 - [ ] Rozumiem intuicję
 - [ ] Potrafię wyjaśnić temat własnymi słowami
@@ -16,6 +32,11 @@
 - [ ] Widzę związek z ADK
 - [ ] Potrafię znormalizować payload bez mutowania wejścia
 - [ ] Potrafię użyć comprehension i ocenić, czy jest czytelna
+- [ ] Rozróżniam `None`, brak klucza i puste wartości
+- [ ] Potrafię wyjaśnić działanie pętli na listach i słownikach
+- [ ] Wybieram pasującą kolekcję ze względu na kolejność, unikalność i mutowalność
+- [ ] Potrafię przewidzieć rezultat kopii płytkiej zagnieżdżonego obiektu
+- [ ] Umiem rozbić skrypt na dwa pliki i poprawnie wykonać import
 
 ## Do powtórki
 

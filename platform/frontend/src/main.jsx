@@ -45,19 +45,29 @@ const KNOWLEDGE_CHECK_STATUS_LABELS = {
   needs_revision: "Do powtorki",
 };
 
-function escapeHtml(value) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-}
-
 function renderInlineMarkdown(text) {
-  const html = escapeHtml(text)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const parts = text.split(/(`[^`]+`|\*\*.+?\*\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g);
 
-  return <span dangerouslySetInnerHTML={{ __html: html }} />;
+  return parts.map((part, index) => {
+    if (index % 2 === 0) {
+      return part;
+    }
+
+    if (part.startsWith("`")) {
+      return <code key={index}>{part.slice(1, -1)}</code>;
+    }
+
+    if (part.startsWith("**")) {
+      return <strong key={index}>{renderInlineMarkdown(part.slice(2, -2))}</strong>;
+    }
+
+    const [, label, url] = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    return (
+      <a href={url} key={index} target="_blank" rel="noopener noreferrer">
+        {label}
+      </a>
+    );
+  });
 }
 
 function slugify(value) {
@@ -110,6 +120,31 @@ function MarkdownBlock({ block }) {
     );
   }
 
+  if (block.type === "table") {
+    return (
+      <div className="markdown-table-container">
+        <table>
+          <thead>
+            <tr>
+              {block.headers.map((header, index) => (
+                <th scope="col" key={index}>{renderInlineMarkdown(header)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                {row.map((cell, cellIndex) => (
+                  <td key={cellIndex}>{renderInlineMarkdown(cell)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   return (
     <p>
       {block.lines.map((line, index) => (
@@ -122,6 +157,25 @@ function MarkdownBlock({ block }) {
   );
 }
 
+function parseTable(lines) {
+  if (lines.length < 2 || !lines.every((line) => /^\|.*\|$/.test(line.trim()))) {
+    return null;
+  }
+
+  const [headers, separator, ...rows] = lines.map((line) =>
+    line.trim().slice(1, -1).split(/(?<!\\)\|/).map((cell) => cell.trim().replaceAll("\\|", "|"))
+  );
+
+  const hasValidSeparator = separator.every((cell) => /^:?-{3,}:?$/.test(cell));
+  const hasMatchingColumns = [separator, ...rows].every((row) => row.length === headers.length);
+
+  if (!hasValidSeparator || !hasMatchingColumns) {
+    return null;
+  }
+
+  return { type: "table", headers, rows };
+}
+
 function parseMarkdown(markdown) {
   const blocks = [];
   const lines = markdown.split("\n");
@@ -132,7 +186,7 @@ function parseMarkdown(markdown) {
 
   function flushParagraph() {
     if (paragraph.length > 0) {
-      blocks.push({ type: "paragraph", lines: paragraph });
+      blocks.push(parseTable(paragraph) || { type: "paragraph", lines: paragraph });
       paragraph = [];
     }
   }

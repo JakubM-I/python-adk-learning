@@ -247,6 +247,19 @@ Kryteria ukończenia:
 - manualny test review nie modyfikuje przypadkowo plików modułu,
 - wiadomo, co sprawdzić przed zgłoszeniem błędu adaptera LLM.
 
+## Kierunki dalszej pracy do zaplanowania
+
+Po rozbudowie programu nauki materiały będą znacznie dłuższe. W kolejnym etapie czytnika warto dodać spis podsekcji, szybki powrót do ostatniego miejsca i możliwość oznaczania poszczególnych zagadnień jako przeczytanych. Dla review należy zweryfikować, czy do modelu trafia kontekst związany z ocenianym zadaniem. Wariant `default` obecnie przekazuje rozbudowany kontekst modułu, a `compact` ogranicza go przez obcięcie tekstu od początku. Dłuższy kurs uzasadnia dobór odpowiednich fragmentów według sprawdzanego zagadnienia.
+
+Możliwe rozszerzenia integracji LLM (jeszcze niewdrożone):
+
+- **OpenAI z kontem ChatGPT.** Oficjalne [Sign in with ChatGPT dla lokalnych i open-source aplikacji](https://developers.openai.com/siwc/token-sharing-open-source) umożliwia autoryzację kwalifikującej się subskrypcji na potrzeby Responses API. Nowy klient powinien używać własnego procesu OAuth i odświeżania tokenów. Implementacja review musi obsłużyć wywołania strumieniowe oraz zachować walidację schematu zgodnie z [wymaganiami tej ścieżki](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).
+- **Codex SDK lub CLI.** Alternatywny wariant wykorzystujący istniejącą sesję Codex z logowaniem do ChatGPT. Jest przydatny do zadań agentowych, a do oceny odpowiedzi potrzebujemy jedynie wysłać kontekst i uzyskać wynik zgodny ze schematem. [Codex SDK](https://learn.chatgpt.com/docs/codex-sdk)
+- **Antigravity CLI (`agy`).** Tryb headless może użyć sesji Google i zwrócić ustrukturyzowany JSON z `--json-schema`. Warto sprawdzić dostępność modeli na koncie, czas wykonania i ograniczenia narzędzi agenta przed dodaniem adaptera. [Tryb headless](https://antigravity.google/docs/cli/headless/)
+- **Antigravity SDK.** Osobne ścieżki wymagają klucza Gemini, klucza lub poświadczeń Google Cloud albo modelu lokalnego. [Uwierzytelnianie SDK](https://antigravity.google/docs/sdk/authentication/)
+
+OpenRouter pozostaje dostępny jako obecny profil API. Każdy nowy wariant integracji powinien korzystać z istniejącego kontraktu `ReviewResult`, przechodzić przez `ReviewService` i rozwiązywać błędy uwierzytelnienia, timeoutu oraz walidacji przed aktualizacją postępu. Adapter CLI/SDK oceniania ma wykonywać wyłącznie ocenę przekazanego kontekstu, bez uruchamiania kodu odpowiedzi ani dostępu do plików projektu, sekretów i zewnętrznych narzędzi. Przed aktywacją należy potwierdzić ten zakres uprawnień w danym rozwiązaniu.
+
 ## Zasady pracy
 
 1. Każdy etap ma być mały i możliwy do uruchomienia.
