@@ -88,10 +88,13 @@ Pytania w `knowledge_check.md` mogą być parsowane według sekcji:
 - `Krótkie scenariusze`,
 - `Co by było gdyby`,
 - `Typowe błędy do rozpoznania`,
+- `Przewidź wynik` (krótkie fragmenty kodu z pytaniem o wynik),
 - `Mini zadanie aktywne`.
 
 W MVP wystarczy wyświetlanie sekcji Markdown.
 W kolejnym etapie można rozbijać pytania numerowane na pojedyncze karty.
+
+Kryteria samooceny zapisuj na końcu `knowledge_check.md` pod nagłówkiem `## Kryteria dobrej odpowiedzi`, w podsekcjach `### knowledge-check-N` zgodnych z globalnym identyfikatorem pytania (kolejność w pliku). Treść każdej podsekcji zawiera krótkie kryteria lub oczekiwany wynik wraz z uzasadnieniem. Parser przypisuje ją do odpowiedniego pytania. Czytnik wyświetla rozwijane kryteria po zapisaniu odpowiedzi, a agent sprawdzający otrzymuje je jako oczekiwany kontekst. Nowe pytania dopisuj przed sekcją kryteriów, zachowując istniejące identyfikatory.
 
 ## Notatki i odpowiedzi użytkownika
 

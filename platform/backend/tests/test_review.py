@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 from app import repository
 from app.main import app
 from app.models import ModuleProgress, ModuleSummary, ProgressPayload, ReviewContext, ReviewContextItem, ReviewResult, ReviewResultItem
-from app.review import MockReviewAdapter, OllamaReviewClient, OpenAICompatibleReviewClient, ReviewService, create_review_adapter
+from app.parsers import parse_knowledge_check_markdown
+from app.review import MockReviewAdapter, OllamaReviewClient, OpenAICompatibleReviewClient, ReviewService, build_knowledge_check_review_context, create_review_adapter
 from app.review_profiles import ActiveReviewProfile, ReviewProfile, load_review_profiles, require_profile_api_key, review_profiles_payload
 from app.review_prompts import build_review_payload, load_review_prompt, review_messages
 from app.review import REVIEW_RESULT_JSON_SCHEMA
@@ -43,6 +44,30 @@ class StaticReviewAdapter:
         return self.result
 
 
+class KnowledgeCheckParserTest(unittest.TestCase):
+    def test_criteria_do_not_create_questions_and_code_fences_are_preserved(self) -> None:
+        markdown = (
+            "# Sprawdzenie wiedzy\n\n## Pytania otwarte\n\n1. Pierwsze pytanie.\n\n"
+            "## Przewidź wynik\n\n1. Co wypisze kod?\n\n```python\n"
+            "# komentarz\nprint(2)\n```\n\n"
+            "## Kryteria dobrej odpowiedzi\n\n### knowledge-check-2\n\n"
+            "- Wynik 2.\n- Uzasadnienie.\n"
+        )
+        items = parse_knowledge_check_markdown(markdown)
+
+        self.assertEqual([item["id"] for item in items], ["knowledge-check-1", "knowledge-check-2"])
+        self.assertEqual(items[1]["category"], "predict_output")
+        self.assertIn("```python\n# komentarz\nprint(2)\n```", items[1]["prompt_markdown"])
+        self.assertNotIn("Wynik 2", items[1]["prompt_markdown"])
+        self.assertEqual(items[0]["criteria_markdown"], "")
+        self.assertEqual(items[1]["criteria_markdown"], "- Wynik 2.\n- Uzasadnienie.")
+
+    def test_existing_modules_without_criteria_still_parse(self) -> None:
+        items = parse_knowledge_check_markdown("## Pytania otwarte\n1. Pytanie.\n2. Drugie pytanie.")
+        self.assertEqual([item["prompt_markdown"] for item in items], ["Pytanie.", "Drugie pytanie."])
+        self.assertNotIn("criteria_markdown", items[0])
+
+
 class ReviewServiceTest(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -64,6 +89,20 @@ class ReviewServiceTest(unittest.TestCase):
 
     def read_progress_json(self) -> dict:
         return json.loads(self.progress_file.read_text(encoding="utf-8"))
+
+    def test_knowledge_check_review_uses_expected_answer_criteria(self) -> None:
+        item_id = "knowledge-check-28"
+        self.write_progress(ModuleProgress(
+            knowledge_check_answers={item_id: "Lista jest współdzielona."},
+            knowledge_check_statuses={item_id: "review"},
+        ))
+
+        context = build_knowledge_check_review_context(MODULE_ID)
+        self.assertEqual(context.items[0].id, item_id)
+        self.assertIn("lista tagów", context.items[0].expected_markdown)
+        self.assertNotIn("Wypisany wynik", context.items[0].prompt_markdown)
+        payload = build_review_payload(context, "default")
+        self.assertEqual(payload["items"][0]["expected_markdown"], context.items[0].expected_markdown)
 
     def test_mock_adapter_returns_review_result(self) -> None:
         context = ReviewContext(

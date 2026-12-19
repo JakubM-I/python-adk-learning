@@ -23,6 +23,10 @@
 | Płytka kopia listy lub słownika | `items.copy()` |
 | Niezależna kopia typowej zagnieżdżonej struktury | `deepcopy(items)` z modułu `copy` |
 | Uruchomienie pliku | `python3 main.py` |
+| Wybór wartości na podstawie warunku | `x if condition else y` |
+| Praca do spełnienia warunku | `while attempt < 3:` |
+| Odczyt lub zapis tekstu JSON | `json.loads(raw)`, `json.dumps(data)` |
+| Czytelne formatowanie liczby / debug | `f"{score:.2f}"`, `f"{limit=}"` |
 
 ## Checklista
 - [ ] Rozumiem intuicję
@@ -37,6 +41,8 @@
 - [ ] Wybieram pasującą kolekcję ze względu na kolejność, unikalność i mutowalność
 - [ ] Potrafię przewidzieć rezultat kopii płytkiej zagnieżdżonego obiektu
 - [ ] Umiem rozbić skrypt na dwa pliki i poprawnie wykonać import
+- [ ] Potrafię bezpiecznie odczytać zagnieżdżone dane z JSON-u i zapisać rezultat
+- [ ] Rozumiem warunek zakończenia pętli `while` i działanie `try/except/else/finally`
 
 ## Do powtórki
 

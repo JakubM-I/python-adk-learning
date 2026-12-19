@@ -36,7 +36,7 @@ Przyjmij następujący kontrakt na potrzeby projektu:
 - `query` musi być stringiem o długości co najmniej 3 po `strip()`. Przy braku lub niepoprawnej wartości zgłoś błąd `ValueError` z krótkim komunikatem. W Pythonie `raise ValueError("Niepoprawne zapytanie")` sygnalizuje taki błąd.
 - Brak `user_id` daje `"anonymous"`. Jeżeli klucz istnieje, przekształć jego wartość funkcją `str`.
 - `tags` domyślnie jest pustą listą. W przypadku elementów innych niż stringi pomiń je. Niepoprawny typ całej listy zgłasza `ValueError`.
-- Brak `limit` daje 5. Przyjmij liczbę całkowitą lub string reprezentujący liczbę całkowitą, ogranicz wynik do 1–20. Błędne wartości (w tym bool i float) zgłaszają `ValueError`.
+- Brak `limit` daje 5. Przyjmij liczbę całkowitą lub string reprezentujący liczbę całkowitą, ogranicz wynik do 1–20. Spacje na brzegach tekstu są akceptowane przez `int`, liczby ujemne obcinamy do 1. Błędne wartości (w tym bool, float i tekst `"5.0"`) zgłaszają `ValueError`.
 - `metadata` domyślnie jest pustym słownikiem. Niepoprawny typ zgłasza `ValueError`. Pole `source`, jeśli podane, musi być stringiem.
 
 ### Przykładowe przypadki do sprawdzenia
@@ -47,8 +47,11 @@ Przyjmij następujący kontrakt na potrzeby projektu:
 | `{"query": " Tools ", "tags": ["AI", "ai", "", "ADK"], "limit": "50"}` | Tagi `["adk", "ai"]`, limit równy 20 |
 | `{"query": "AI"}` | `ValueError`, zbyt krótkie zapytanie |
 | `{"query": "Agent", "limit": "abc"}` | `ValueError`, niepoprawny limit |
+| `{"query": "Agent", "limit": " 7 "}` | limit równy 7 |
+| `{"query": "Agent", "limit": "-3"}` | limit równy 1 |
+| `{"query": "Agent", "limit": "5.0"}` | `ValueError`, tekst nie reprezentuje liczby całkowitej |
 
-Zachowanie błędnych przypadków możesz sprawdzić przez uruchomienie ich osobno. Obsługę wyjątków poznamy szerzej w module 2 i 4.
+Zachowanie błędnych przypadków możesz sprawdzić przez uruchomienie ich osobno. Tutaj funkcja jest wewnętrznym pomocnikiem i zgłasza wyjątek. W module 2 zobaczysz, jak publiczne narzędzie może zamienić oczekiwany błąd na ustrukturyzowany wynik ze statusem `error`. Obsługę wyjątków poznamy szerzej w modułach 2 i 4.
 
 ## Kroki realizacji
 

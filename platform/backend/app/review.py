@@ -239,6 +239,7 @@ def build_knowledge_check_review_context(module_id: str) -> ReviewContext:
                 title=str(item["category_label"]),
                 prompt_markdown=str(item["prompt_markdown"]),
                 student_answer=answer,
+                expected_markdown=str(item.get("criteria_markdown", "")),
                 metadata={
                     "number": item["number"],
                     "category": item["category"],

@@ -4,6 +4,7 @@ Ocen odpowiedz po polsku.
 
 Zasady:
 - Sprawdz, czy uczen rzeczywiscie odpowiada na pytanie.
+- Uwzglednij kryteria z `expected_markdown`, jesli sa dostepne.
 - Nie rob dlugiego wykladu.
 - Dla odpowiedzi niepelnej lub ogolnej ustaw `needs_revision`.
 

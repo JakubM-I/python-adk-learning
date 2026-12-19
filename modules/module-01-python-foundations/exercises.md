@@ -1,5 +1,7 @@
 # Ćwiczenia — Python foundations for JS developer
 
+Rekomendowana kolejność przerabiania według trudności: 1, 2, 7, 8, 3, 4, 9, 10, 5, 11, 12, 6, 13, 14. Numeracja pozostaje stała w platformie.
+
 ## Ćwiczenia rozgrzewkowe
 
 ### Ćwiczenie 1: Normalizacja listy stringów
@@ -20,9 +22,12 @@ Przygotuj nową listę z wartościami:
 Ograniczenia / wskazówki:
 - użyj jednej list comprehension,
 - nie mutuj listy `raw`.
+- opcjonalnie po normalizacji usuń duplikaty, zachowując kolejność pierwszych wystąpień bez `set` (sprawdź `dict.fromkeys`).
 
 Oczekiwany efekt:
 `['api', 'adk', 'tool', 'api']`
+
+Dla rozszerzenia oczekiwany wynik to `['api', 'adk', 'tool']`.
 
 ### Ćwiczenie 2: Mutowalność w praktyce
 Cel: zrozumieć różnicę między kopią referencji a kopią danych.
@@ -40,6 +45,7 @@ Ograniczenia / wskazówki:
 Oczekiwany efekt:
 - `a` i `b` mają ten sam stan,
 - `c` zostaje bez zmiany.
+- Konkretne wartości: `a == b == [1, 2, 3, 4]`, `c == [1, 2, 3]`, `a is b` daje `True`.
 
 ## Ćwiczenia średnie
 
@@ -56,10 +62,15 @@ Napisz funkcję `clean_payload(payload: dict) -> dict`, która:
 
 Ograniczenia / wskazówki:
 - nie mutuj wejściowego `payload`,
-- obsłuż brak klucza `limit` (domyślnie 5).
+- obsłuż brak klucza `limit` (domyślnie 5),
+- `query` ma być tekstem, brak klucza lub inny typ zgłasza `ValueError`,
+- limit musi być liczbą całkowitą lub tekstem możliwym do przekształcenia przez `int`; wartości `bool`, `float`, `None` lub błędny tekst zgłaszają `ValueError`.
 
 Oczekiwany efekt:
-Funkcja daje stabilny, bezpieczny wynik nawet dla nieidealnych danych wejściowych.
+- `clean_payload({"query": " ADK "})` → `{"query": "ADK", "limit": 5}`.
+- `clean_payload({"query": "ADK", "limit": "20"})` → `{"query": "ADK", "limit": 10}`.
+- `clean_payload({"query": "ADK", "limit": -1})` → `{"query": "ADK", "limit": 1}`.
+- `clean_payload({"query": "ADK", "limit": "abc"})` oraz `clean_payload({})` zgłaszają `ValueError`.
 
 ### Ćwiczenie 4: Importy i podział kodu
 Cel: przećwiczyć podstawowe importy i organizację plików.
@@ -74,7 +85,7 @@ Ograniczenia / wskazówki:
 - w `main.py` dodaj blok `if __name__ == "__main__":`.
 
 Oczekiwany efekt:
-Po uruchomieniu `python main.py` widzisz 3 znormalizowane wyniki.
+Po uruchomieniu `python main.py` widzisz 3 znormalizowane wyniki. Dla wejść `" ADK "`, `"Python "`, `"  API"` oczekuj kolejno `adk`, `python`, `api`. Przy samym `import main` przykłady się nie wykonują.
 
 ## Ćwiczenia praktyczne
 
@@ -101,7 +112,7 @@ Ograniczenia / wskazówki:
 - użyj przynajmniej jednej comprehension.
 
 Oczekiwany efekt:
-Stabilny format wejścia gotowy pod kolejne kroki workflow agenta.
+`{"query": "Agent tools", "tags": ["adk", "ai", "tools"], "tag_count": 3}` dla podanego wejścia.
 
 ### Ćwiczenie 6: Co by było gdyby
 Cel: sprawdzić rozumienie kompromisów czytelność vs skrótowość.
@@ -116,7 +127,7 @@ Ograniczenia / wskazówki:
 - wskaż, którą wybrał(a)byś do kodu produkcyjnego i dlaczego.
 
 Oczekiwany efekt:
-Świadoma decyzja projektowa, a nie tylko działający kod.
+Obie wersje dla danych z ćwiczenia 5 dają identyczny wynik `{"query": "Agent tools", "tags": ["adk", "ai", "tools"], "tag_count": 3}` i zachowują wejściowy payload. Porównanie wskazuje konkretne różnice w możliwości debugowania i czytelności.
 
 ## Ćwiczenia rozgrzewkowe uzupełniające
 
@@ -159,7 +170,15 @@ Ograniczenia / wskazówki:
 - wskaż, które podejście respektuje zero i `None` jako odrębne przypadki.
 
 Oczekiwany efekt:
-Potrafisz wyjaśnić, dlaczego `or 5` zastępuje także zero i dlaczego `get` z domyślną wartością zachowuje `None` przy istniejącym kluczu.
+
+| Wejście | `get("limit", 5)` | `get("limit") or 5` | `"limit" in data` |
+|---|---|---|---|
+| `{}` | 5 | 5 | False |
+| `{"limit": None}` | None | 5 | True |
+| `{"limit": 0}` | 0 | 5 | True |
+| `{"limit": 20}` | 20 | 20 | True |
+
+Wyjaśnij, dlaczego `or 5` zastępuje także zero i dlaczego `get` z domyślną wartością zachowuje `None` przy istniejącym kluczu.
 
 ### Ćwiczenie 10: Kopia zagnieżdżonej konfiguracji
 Cel: rozpoznać współdzielenie obiektów po płytkiej kopii i ochronić dane wejściowe.
@@ -173,6 +192,8 @@ Ograniczenia / wskazówki:
 
 Oczekiwany efekt:
 Kopia płytka współdzieli listę tagów z oryginałem, a kopia głęboka zachowuje początkową zawartość. W ostatniej wersji można zmienić tagi wyniku niezależnie od oryginału.
+
+Przykładowo, po zmianie limitu kopii płytkiej na 7 i dopisaniu `"adk"`, oryginał to `{"tags": ["ai", "adk"], "limit": 3}`, płytka kopia ma `limit=7`, a głęboka kopia zachowuje `{"tags": ["ai"], "limit": 3}`. Jeżeli w rozwiązaniu użyłeś innych nowych wartości, oceń analogiczne zachowanie.
 
 ## Ćwiczenia praktyczne uzupełniające
 
@@ -211,6 +232,34 @@ Ograniczenia / wskazówki:
 
 Oczekiwany efekt:
 Dla podanych danych otrzymasz listę `["search", "review"]`, czas `400` i flagę `False`. Wyjaśnij swoje zachowanie dla pustej listy.
+
+## Ćwiczenia praktyczne — dodatkowe zagadnienia
+
+### Ćwiczenie 13: Odczyt i zapis JSON
+Cel: połączyć deserializację, dostęp do zagnieżdżonych pól i serializację wyniku.
+
+Opis:
+Przetwórz tekst `{"query":"ADK","meta":{"source":"api"},"enabled":true}` na słownik. Przygotuj nowy wynik zawierający `query`, `source` oraz `enabled` i zapisz go jako tekst JSON. Obsłuż także brak `meta` oraz jawny `null` jako wartość `meta`, wybierając źródło `"unknown"`.
+
+Ograniczenia / wskazówki:
+- użyj `json.loads()` i `json.dumps()`;
+- sprawdź typ zagnieżdżonej wartości przed pobraniem pola.
+
+Oczekiwany efekt:
+Po ponownym odczytaniu wynikowego JSON-u powstaje `{"query": "ADK", "source": "api", "enabled": True}`. Jeżeli `meta` to `null` lub brakuje klucza, `source` ma wartość `"unknown"`.
+
+### Ćwiczenie 14: Próby wykonania operacji
+Cel: świadomie użyć `while`, warunku zakończenia i ograniczenia liczby prób.
+
+Opis:
+Symuluj kolejne wyniki narzędzia jako listę `[False, False, True, False]`. Przechodź po niej za pomocą `while` do pierwszego sukcesu lub maksymalnie trzech prób. Na końcu zwróć słownik z polami `attempts`, `status` (tekst `"ok"` lub `"error"`). Sprawdź również przypadek z samymi nieudanymi próbami i pustą listę.
+
+Ograniczenia / wskazówki:
+- pętla nie może odczytywać elementu spoza listy;
+- użyj wyrażenia warunkowego do wybrania statusu.
+
+Oczekiwany efekt:
+Dla podanych danych otrzymasz `{"attempts": 3, "status": "ok"}`; dla `[False, False, False, False]` → `{"attempts": 3, "status": "error"}`; dla `[]` → `{"attempts": 0, "status": "error"}`.
 
 ## Pytanie sprawdzające
 

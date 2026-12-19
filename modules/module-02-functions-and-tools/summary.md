@@ -9,6 +9,8 @@
 - Funkcje mają własne zasięgi nazw. Przekazywanie mutowalnych obiektów może prowadzić do współdzielenia ich stanu.
 - Funkcje można przekazywać, przechowywać i zwracać. Domknięcie zachowuje dostęp do otaczającego zasięgu, a dekorator opakowuje funkcję.
 - Type hints, docstring, walidacja i przewidywalne dane wynikowe wspólnie opisują rzeczywisty kontrakt narzędzia.
+- Introspekcja pozwala odczytać podpis oraz metadane funkcji; przy budowaniu schematu dla modelu wybieramy jawne parametry.
+- Generator używa `yield` i przechowuje stan pomiędzy kolejnymi pobraniami elementów aż do wyczerpania.
 
 ## Ściąga
 
@@ -25,6 +27,9 @@
 | Zachowanie metadanych dekorowanej funkcji | `@wraps(func)` |
 | Sygnalizacja błędnej wartości | `raise ValueError("...")` |
 | Proste sprawdzenie oczekiwanego wyniku | `assert f(x) == expected` |
+| Odczyt podpisu funkcji | `inspect.signature(f)` |
+| Ustalenie części argumentów | `functools.partial(f, fixed)` |
+| Generator i pobranie kolejnej wartości | `yield item`, `next(iterator)` |
 
 ## Checklista
 
@@ -38,6 +43,8 @@
 - [ ] Potrafię zdefiniować jasny podpis i docstring narzędzia.
 - [ ] Rozpoznaję przypadki poprawne i błędne, testuję je bez udziału modelu.
 - [ ] Umiem wskazać części czystej logiki i operacje wpływające na stan.
+- [ ] Potrafię odczytać rodzaje parametrów i wyjaśnić, które pola trafią do schematu narzędzia.
+- [ ] Wiem, kiedy generator zaczyna wykonywanie, wznawia się i zostaje wyczerpany.
 
 ## Do powtórki
 

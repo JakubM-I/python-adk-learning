@@ -32,12 +32,12 @@ Cel: umieć czytać małe skrypty i poprawnie transformować dane przed podłąc
 Zakres podstawowy:
 
 - interpreter, podstawy środowiska wirtualnego, uruchamianie skryptów, wcięcia, nazwy, komunikaty błędów;
-- typy wbudowane, liczby, tekst, f-stringi, konwersje, `None` i truthiness;
-- warunki, operatory porównań, pętle, `range`, `enumerate`, `zip`;
+- typy wbudowane, liczby (precyzja, dzielenie i modulo), tekst, f-stringi, konwersje, `None` i truthiness;
+- warunki, wyrażenie warunkowe, operatory porównań, pętle `for` i `while`, `range`, `enumerate`, `zip`;
 - `list`, `tuple`, `dict`, `set`, indeksy, slicing, dostęp do kluczy, rozpakowanie i deduplikacja;
 - równość i tożsamość obiektów, mutacja, przypisanie, płytka i głęboka kopia;
 - list, dict i set comprehension, generator expression oraz `sum`, `any`, `all`;
-- importy, moduły, pakiety i blok `__main__`.
+- importy, moduły, pakiety i blok `__main__`, podstawy JSON w obie strony i obsługi wyjątków.
 
 Praktyka: preprocessor wejścia narzędzia wyszukiwania. Kryterium ukończenia: potrafię zbudować przewidywalną strukturę danych, obsłużyć podstawowe przypadki brzegowe i wyjaśnić ewentualną mutację.
 
@@ -53,6 +53,8 @@ Zakres podstawowy:
 - zasięg nazw, LEGB, lokalne i globalne zmienne, przekazywanie obiektów, mutowalne wartości domyślne;
 - funkcje jako obiekty, callbacki, `key`, podstawy `lambda`, funkcje wyższego rzędu i domknięcia;
 - podstawowe dekoratory, zachowanie metadanych przez `functools.wraps`;
+- introspekcja funkcji, jawne parametry narzędzi i uproszczone schematy dla modelu;
+- iterowalność, iteratory, `iter`, `next`, `StopIteration`, generatory z `yield` i leniwe przetwarzanie;
 - type hints w podpisie, docstringi opisujące kontrakt, walidacja, wyjątki i przewidywalne błędy;
 - funkcje czyste, skutki uboczne, komponowanie przetwarzania, minimalne asercje.
 
@@ -66,7 +68,7 @@ Zakres:
 
 - instancja, klasa, `self`, `__init__`, atrybut instancji i atrybut klasy;
 - metody, kompozycja obiektów, dziedziczenie i `super()`, kontrakt publicznego interfejsu;
-- metody klasowe i statyczne, `property`, podstawy protokołów takich jak `__repr__`, `__eq__`, `__len__`;
+- metody klasowe i statyczne, `property`, podstawy protokołów takich jak `__repr__`, `__eq__`, `__len__`, `__call__` (obiekt wywoływalny);
 - `dataclass`, wartości domyślne i `default_factory`, niezmienność modelu, proste metody modelu;
 - porównania z klasami JS, decyzja kiedy użyć funkcji, kiedy klasy, a kiedy dataclass;
 - rozszerzenia: abstrakcyjny interfejs, polimorfizm i wstrzykiwanie zależności na prostym przykładzie.
@@ -81,7 +83,7 @@ Zakres:
 
 - adnotacje typów, typy złożone, `None`, unie, `Literal`, `TypedDict`, podstawy generyków i protokołów;
 - statyczne sprawdzanie typów kontra walidacja w czasie działania, dobór `dataclass` lub Pydantic;
-- JSON i jego ograniczenia, serializacja, deserializacja, ustawienia walidacji, pola opcjonalne;
+- JSON i jego ograniczenia, serializacja, deserializacja (`json.loads`, obsługa `JSONDecodeError`), ustawienia walidacji, pola opcjonalne;
 - HTTP, metody, nagłówki, kody odpowiedzi, parametry i body, `httpx`;
 - wyjątki, `try/except/else/finally`, `raise`, własny typ błędu i mapowanie błędu na przewidywalny wynik;
 - klucze API w konfiguracji i zmiennych środowiskowych, timeout, limity, retry tylko dla odpowiednich operacji;
@@ -96,6 +98,7 @@ Cel: rozumieć przepływ operacji I/O i diagnozować problemy w programie, któr
 Zakres:
 
 - synchroniczne i asynchroniczne I/O, coroutine, event loop, `async def`, `await`, `asyncio.run`;
+- iteratory i generatory asynchroniczne, `async for` jako rozwinięcie generatorów z modułu 2;
 - sekwencyjne i współbieżne zadania, `create_task`, `gather`, `TaskGroup`;
 - wyjątki w zadaniach, anulowanie, timeouty, semafory, limity współbieżności i unikanie blokowania event loop;
 - menedżery kontekstu, `with` i `async with`, cykl życia klienta HTTP;

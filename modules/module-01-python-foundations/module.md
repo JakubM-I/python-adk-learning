@@ -20,7 +20,9 @@ Proponowana kolejność nauki:
 3. Mutowalność, kopiowanie i comprehensions.
 4. Importy, zadania praktyczne i mini-projekt.
 
-Każdy blok można wykonać podczas osobnej sesji. Do przykładów wystarcza Python 3.11 lub nowszy i edytor kodu. Przykłady z instalacją zewnętrznych bibliotek pojawią się w późniejszych modułach.
+Po przerobieniu materiału możesz przechodzić ćwiczenia według trudności w kolejności 1, 2, 7, 8, 3, 4, 9, 10, 5, 11, 12, 6, 13, 14.
+
+Każdy blok można wykonać podczas osobnej sesji. Przykłady są pisane z myślą o Pythonie 3.11 i sprawdzane także na nowszych wersjach. Drobne różnice między wersjami mogą się pojawiać, więc w razie wątpliwości sprawdzaj dokumentację używanego interpretera. Przykłady z instalacją zewnętrznych bibliotek pojawią się w późniejszych modułach.
 
 ## Dlaczego ten temat jest ważny w kontekście ADK
 
@@ -166,7 +168,33 @@ for value in ["5", "abc", True, 2.5]:
 # Niepoprawny typ
 ```
 
-`try` wykonuje operację, która może zgłosić wyjątek. `except ValueError` pozwala zareagować na błąd konwersji, a blok `else` wykona się, jeżeli operacja się powiedzie. Widzisz tu podstawową kontrolę typu przed konwersją oraz kontrolę wartości podczas konwersji. Mechanizm wyjątków rozwiniemy w module 2 i 4.
+`try` wykonuje operację, która może zgłosić wyjątek. `except ValueError` pozwala zareagować na błąd konwersji, a blok `else` wykona się, jeżeli blok `try` zakończy się normalnie. Blok `finally` wykonuje się zarówno przy sukcesie, jak i przy błędzie, także przy powrocie z funkcji. Przydaje się do sprzątania zasobów.
+
+```python
+try:
+    value = int("abc")
+except ValueError:
+    print("Niepoprawna liczba")
+else:
+    print(value)
+finally:
+    print("Próba zakończona")
+# Niepoprawna liczba
+# Próba zakończona
+```
+
+Gdy zmienisz wejście na `"5"`, zobaczysz najpierw `5`, a potem komunikat końcowy. Mechanizm wyjątków rozwiniemy w modułach 2 i 4.
+
+**Liczby ujemne, modulo i precyzja.** Dzielenie `//` zaokrągla wynik w dół, także dla wartości ujemnych. Operator `%` w Pythonie jest z nim zgodny: dla liczb całkowitych i niezerowego dzielnika zachodzi `a == (a // b) * b + a % b`. Reszta ma znak dzielnika (albo jest zerem).
+
+```python
+print(-7 // 2, -7 % 2)  # -4 1
+print(int(-7 / 2))      # -3
+print(0.1 + 0.2)        # 0.30000000000000004
+print(round(2.5), round(3.5))  # 2 4
+```
+
+W JS `Math.trunc(-7 / 2)` daje `-3`, a `-7 % 2` daje `-1`. Liczby `float` podobnie jak JavaScript Number przechowują przybliżone wartości binarne. `round()` przy dokładnie połówkowym wyniku wybiera parzystą wartość (np. 2,5 → 2). Dla porównań przybliżonych przydatne jest `math.isclose`, a przy obliczeniach dziesiętnych wymagających określonej precyzji moduł `decimal`.
 
 Najczęściej potrzebne operacje na tekście:
 
@@ -188,6 +216,24 @@ print(raw)                 # oryginał zachowuje spacje i wielkie litery
 
 String jest niemutowalny. Metody takie jak `strip()` zwracają wartość, której trzeba użyć lub przypisać. Wywołanie samego `raw.strip()` nie zmieni obiektu wskazywanego przez `raw`.
 
+```python
+text = "ADK,Python,tools"
+print(text.startswith("ADK"))   # True
+print(text.endswith("tools"))   # True
+print("Python" in text)         # True
+print(text.replace(",", " "))   # ADK Python tools
+print(text.split(","))          # ['ADK', 'Python', 'tools']
+
+score = 0.876
+name = " ADK "
+limit = 5
+print(f"{score:.2f}")  # 0.88
+print(f"{name!r}")     # ' ADK '
+print(f"{limit=}")    # limit=5
+```
+
+`startswith` i `endswith` sprawdzają początek oraz koniec tekstu, `in` sprawdza wystąpienie podciągu, a `replace` tworzy tekst z podstawieniami. `split(",")` rozdziela według jawnego separatora i może pozostawić puste elementy. W f-stringu `.2f` formatuje do dwóch miejsc dziesiętnych, `!r` pokazuje reprezentację obiektu (widać np. spacje w stringu), a `=` po nazwie lub wyrażeniu wypisuje również jego zapis. Formatowanie służy do prezentacji, a nie zmiany wartości źródłowej.
+
 Mini-check — jaka jest różnica między `str(None)` a `None`? Czy pusty string i string zawierający jedną spację mają tę samą długość?
 
 ### 3. Warunki, brak danych i pętle
@@ -208,6 +254,16 @@ print(limit)  # 1
 ```
 
 Python używa `if`, `elif` oraz `else`. Operatory logiczne to `and`, `or`, `not`. `==` porównuje wartości, `!=` sprawdza ich nierówność. Możesz także zapisać `1 <= limit <= 20`, co sprawdzi oba ograniczenia bez powtarzania nazwy.
+
+Jeżeli warunek jedynie wybiera jedną z dwóch wartości, przydatne jest wyrażenie warunkowe `x if cond else y`.
+
+```python
+query = "ADK"
+status = "ok" if query.strip() else "error"
+print(status)  # ok
+```
+
+Python najpierw sprawdza warunek, po czym oblicza wyłącznie wybrane wyrażenie. Odpowiada to `cond ? x : y` w JS. Przy wielu instrukcjach albo złożonych warunkach klasyczny blok `if/else` jest czytelniejszy.
 
 W warunkach Python traktuje `None`, `False`, liczbową wartość zero i puste kolekcje lub tekst jako fałsz. Wszystkie niepuste stringi, także `"False"` i `"0"`, są prawdziwe.
 
@@ -246,6 +302,21 @@ for attempt in range(1, 4):
 ```
 
 `continue` przechodzi do następnego obrotu pętli, `break` kończy bieżącą pętlę. Gdy liczba iteracji zależy od warunku, możesz użyć `while`, np. ponawiać operację do wyczerpania limitu prób. Pamiętaj zmieniać stan, od którego warunek zależy, aby uniknąć nieskończonej pętli.
+
+```python
+attempt = 0
+success = False
+while attempt < 3 and not success:
+    attempt += 1
+    print(f"Próba {attempt}")
+    success = attempt == 2  # symulowane powodzenie drugiej próby
+print(success)
+# Próba 1
+# Próba 2
+# True
+```
+
+W każdej iteracji warunek jest ponownie sprawdzany. Po udanej próbie pętla kończy się, a limit 3 chroni przed niekończącym się powtarzaniem. W przypadku rzeczywistych żądań ponowienie wymaga również określenia, czy dana operacja może być powtórzona bez dodatkowych skutków ubocznych.
 
 Mini-check — jaki będzie wynik `list(range(2, 5))`? Czym różnią się wyniki `bool([])` oraz `bool([0])`?
 
@@ -286,6 +357,8 @@ print(original)           # [1, 2, 3]
 
 Większość metod modyfikujących listę w miejscu zwraca `None`. Zapis `original = original.sort()` spowodowałby utratę nazwy wskazującej na listę.
 
+Gdy sortujesz rekordy (słowniki), możesz wskazać funkcję `key`, która zwraca wartość do porównania. Na przykład `sorted(records, key=lambda record: record["ms"])` sortuje po czasie `ms`. Funkcję `lambda` i przekazywanie funkcji jako argumentów poznasz w module 2.
+
 Tuple (krotka) przechowuje uporządkowane elementy jak lista, lecz nie można przypisać jej nowego elementu pod indeksem, dopisać elementów albo zmienić jej długości. Przykładem jest para danych używana wewnątrz funkcji.
 
 ```python
@@ -325,6 +398,30 @@ for key, value in payload.items():
 
 Bezpośredni dostęp `payload["query"]` zgłasza `KeyError`, gdy klucz nie istnieje. Jest dobry dla pól wymaganych, jeśli wywołujący ma zagwarantować ich obecność. `get(key, default)` zwraca podaną wartość domyślną wyłącznie przy braku klucza. Jeżeli klucz istnieje i zawiera `None`, `get` zwróci `None`. Operator `in` dla słownika sprawdza klucze.
 
+**Zagnieżdżone dane.** Przy opcjonalnych polach odpowiedzi API sprawdź, czy kolejny poziom rzeczywiście jest słownikiem.
+
+```python
+for data in [{"meta": {"source": "api"}}, {}, {"meta": None}]:
+    meta = data.get("meta")
+    source = meta.get("source", "unknown") if isinstance(meta, dict) else "unknown"
+    print(source)
+# api
+# unknown
+# unknown
+```
+
+Krótszy zapis `data.get("meta", {}).get("source")` zadziała przy nieistniejącym kluczu `meta`, ale wywoła `AttributeError`, gdy `meta` istnieje i ma wartość `None` albo inny typ bez metody `get`. Python nie ma składni `?.` z JS. Jawne sprawdzenie typu zapewnia przewidywalne zachowanie.
+
+`setdefault(key, default)` zwraca istniejącą wartość albo zapisuje i zwraca domyślną. W przeciwieństwie do `get` może zmodyfikować słownik.
+
+```python
+data = {}
+print(data.get("tags", []))   # []
+print(data)                   # {}
+data.setdefault("tags", []).append("adk")
+print(data)                   # {'tags': ['adk']}
+```
+
 Pętla `for key in payload` również iteruje po kluczach. `payload.values()` udostępnia wartości, `payload.items()` pary (klucz, wartość). W praktyce można je rozpakować od razu do dwóch nazw.
 
 Możesz tworzyć nowe słowniki na podstawie innych, korzystając z rozpakowania:
@@ -340,6 +437,18 @@ print(defaults)  # {'limit': 5, 'source': 'web'}
 Przy kolizji kluczy późniejsze wartości wygrywają. To odpowiednik `{ ...defaults, ...userConfig }` w JS. Nowy słownik nadal może współdzielić zagnieżdżone obiekty z wejściem.
 
 Klucze muszą być hashowalne, czyli mieć stabilny hash zgodny z regułami równości. Typowe klucze to stringi, liczby i krotki zawierające hashowalne elementy. Lista jako klucz powoduje `TypeError`. W danych JSON używaj tekstowych kluczy.
+
+Biblioteka standardowa zawiera wyspecjalizowane słowniki `Counter` do zliczania i `defaultdict` do grupowania danych. Przy każdym nowym kluczu `defaultdict(list)` automatycznie tworzy niezależną listę.
+
+```python
+from collections import Counter, defaultdict
+
+print(dict(Counter(["ai", "adk", "ai"])))  # {'ai': 2, 'adk': 1}
+by_status = defaultdict(list)
+for name, status in [("search", "ok"), ("save", "error"), ("review", "ok")]:
+    by_status[status].append(name)
+print(dict(by_status))  # {'ok': ['search', 'review'], 'error': ['save']}
+```
 
 Mini-check — dla `{"limit": None}` przewidź wyniki `payload.get("limit", 5)` oraz `"limit" in payload`.
 
@@ -360,6 +469,8 @@ print(sorted(set(tags)))            # ['adk', 'ai']
 ```
 
 `a & b` tworzy część wspólną, `a | b` sumę, `a - b` różnicę. Operacje przynależności są zazwyczaj szybkie dzięki hashowaniu, także dla dużych zbiorów. Zbiór nie zapewnia kolejności elementów, więc do stabilnego wyniku użyj `sorted`, jeśli kolejność alfabetyczna jest właściwa.
+
+Sprawdzenie `x in list` wymaga w najgorszym przypadku przejrzenia wszystkich elementów, stąd koszt O(n). Dla `set` i kluczy `dict` takich jak stringi koszt jest średnio stały względem liczby elementów, zwykle O(1). Zbiór jest więc naturalny do wielokrotnego sprawdzania przynależności, choć utworzenie go również kosztuje czas i pamięć.
 
 Pusty zbiór tworzysz jako `set()`, ponieważ `{}` jest pustym słownikiem. `set` nie obsługuje indeksów. Standardowy JSON nie ma typu zbioru. Do narzędzia zwracającego dane serializowalne do JSON użyj listy, np. `sorted(allowed)`.
 
@@ -502,6 +613,20 @@ print(Path("data") / "input.json")  # data/input.json na macOS i Linuksie
 
 `import json` udostępnia nazwę modułu, a `from pathlib import Path` konkretną nazwę zawartą w module. Alias można ustawić przez `as`. Wybieraj sposób importu, który zachowuje jasne pochodzenie używanych nazw.
 
+**JSON w dwie strony.** `json.dumps()` serializuje obiekt Pythona do tekstu JSON, a `json.loads()` odczytuje ten tekst jako obiekty Pythona.
+
+```python
+import json
+
+raw = '{"enabled": true, "source": null, "tags": ["AI"]}'
+data = json.loads(raw)
+print(data)  # {'enabled': True, 'source': None, 'tags': ['AI']}
+print(json.dumps(data))  # {"enabled": true, "source": null, "tags": ["AI"]}
+print(json.loads(json.dumps(("ADK", 5))))  # ['ADK', 5]
+```
+
+JSON ma własną składnię: `true`, `false` i `null` odpowiadają `True`, `False` i `None` w Pythonie. Tablica JSON staje się listą, więc po zapisie i odczycie krotki otrzymamy listę. Zbiory nie są bezpośrednio serializowalne. Niepoprawny tekst JSON powoduje `JSONDecodeError`, to omówimy dokładniej przy pracy z API w module 4.
+
 Wypróbuj własny moduł. Utwórz pliki w jednym katalogu.
 
 Plik `text_utils.py`:
@@ -558,6 +683,24 @@ console.log(data.filter(x => x.trim()).map(x => x.trim().toLowerCase()));
 ```
 
 W Pythonie nazwy metod i składnia są inne, ale cel i logiczne kroki są te same. Warto dostrzegać też różnice semantyczne. Dwie niezależnie stworzone listy z tą samą zawartością są w Pythonie równe przez `==`, a w JS dwie osobne tablice dają `false` dla porównania `===`.
+
+```python
+print([1, 2] == [1, 2])  # True
+print(0 or 5)           # 5
+print("" and "adk")     # pusty string
+print(-7 // 2, -7 % 2)   # -4 1
+print({}.get("source"))  # None
+```
+
+```javascript
+console.log([1, 2] === [1, 2]); // false
+console.log(0 || 5);           // 5
+console.log("" && "adk");      // pusty string
+console.log(Math.trunc(-7 / 2), -7 % 2); // -3 -1
+console.log(({}).source);       // undefined
+```
+
+`and` oraz `or`, podobnie jak `&&` i `||`, zwracają jeden z operandów oraz pomijają obliczanie prawej strony, gdy wynik można już ustalić. Reguły truthiness dla pustej kolekcji są różne. Przy bezpośrednim dostępie do nieistniejącego klucza `data["source"]` w Pythonie dostaniesz `KeyError`, podczas gdy JS dla zwykłego brakującego pola obiektu zwróci `undefined`.
 
 ## Typowe pułapki
 
@@ -633,6 +776,10 @@ W module 2 rozszerzymy to podejście o podpis funkcji, docstring i wyraźne regu
 - [Python 3.11 — wprowadzenie do składni, liczb i tekstu](https://docs.python.org/3.11/tutorial/introduction.html)
 - [Python 3.11 — sterowanie przepływem programu](https://docs.python.org/3.11/tutorial/controlflow.html)
 - [Python 3.11 — struktury danych](https://docs.python.org/3.11/tutorial/datastructures.html)
+- [Python 3.11 — Counter i defaultdict](https://docs.python.org/3.11/library/collections.html)
+- [Python 3.11 — obsługa wyjątków](https://docs.python.org/3.11/tutorial/errors.html)
+- [Python 3.11 — ograniczenia arytmetyki zmiennoprzecinkowej](https://docs.python.org/3.11/tutorial/floatingpoint.html)
+- [Python 3.11 — JSON](https://docs.python.org/3.11/library/json.html)
 - [Python 3.11 — typy wbudowane i reguły truthiness](https://docs.python.org/3.11/library/stdtypes.html)
 - [Python 3.11 — kopiowanie obiektów](https://docs.python.org/3.11/library/copy.html)
 - [Python 3.11 — moduły i pakiety](https://docs.python.org/3.11/tutorial/modules.html)

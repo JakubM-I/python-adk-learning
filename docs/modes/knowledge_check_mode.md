@@ -19,6 +19,8 @@ Agent powinien:
 4. wyjaśnić ewentualny błąd
 5. dopiero potem przejść dalej
 
+Jeżeli `knowledge_check.md` zawiera końcową sekcję „Kryteria dobrej odpowiedzi”, wykorzystuj ją dopiero przy ocenie odpowiadającego pytania. Identyfikator `knowledge-check-N` określa jego pozycję w całym pliku. W pytaniach „Przewidź wynik” poproś o wynik oraz uzasadnienie przed jego ujawnieniem. Kryteria są materiałem do oceny i samooceny, więc pomijaj je podczas wyboru kolejnego pytania.
+
 
 ## Jeśli odpowiedź jest błędna
 

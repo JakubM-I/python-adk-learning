@@ -55,6 +55,8 @@ Powinny tu być:
 - krótkie scenariusze,
 - „co by było gdyby”,
 - sprawdzanie rozumienia kompromisów.
+- pytania „Przewidź wynik” z kompletnymi fragmentami kodu;
+- kryteria dobrych odpowiedzi powiązane z identyfikatorami pytań, zgodnie z kontraktem platformy; służą do samodzielnego sprawdzenia po wykonaniu zadania.
 
 ## Jak pisać `summary.md`
 Powinno zawierać:

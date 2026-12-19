@@ -66,6 +66,7 @@ Ograniczenia / wskazówki:
 - nie modyfikuj wejściowych danych;
 - w komentarzu lub krótkim opisie nazwij typ otrzymywanych `steps` i `metadata`;
 - wyjaśnij, kiedy zmieniłbyś zmienną sygnaturę na konkretne parametry.
+- zaproponuj jawny podpis publicznego narzędzia ADK odpowiadającego tej operacji (zmienne argumenty nie pojawią się w schemacie dla modelu).
 
 Oczekiwany efekt:
 `{"steps": ["search", "report"], "metadata": {"owner": "agent", "priority": 2}}`.
@@ -191,7 +192,9 @@ Oczekiwany efekt:
 Cel: przygotować jasny interfejs funkcji, skomponować pomocniki i zbudować przewidywalny wynik.
 
 Opis:
-Utwórz funkcję `recommend_tools(query: str, limit: int = 3) -> dict`, która filtruje lokalny katalog nazw `["search_documents", "search_web", "summarize", "save_report"]`. Wyszukiwanie ignoruje wielkość liter, ogranicza wynik do `limit` i zwraca dodatkowo liczbę wszystkich dopasowań. Puste zapytanie lub niepoprawny limit ma dawać słownik ze statusem `error` i komunikatem. Limit musi być liczbą całkowitą, od 1 do 20, z wykluczeniem bool.
+Utwórz funkcję `recommend_tools(query: str, limit: int = 3) -> dict`, która filtruje lokalny katalog nazw `["search_documents", "search_web", "summarize", "save_report"]`. Wyszukiwanie ignoruje wielkość liter, ogranicza wynik do `limit` i zwraca dodatkowo liczbę wszystkich dopasowań. Zapytanie przyjmuje dowolną niepustą frazę tekstową po `strip()`, również jednoznakową, ponieważ wyszukujemy nazwy techniczne. Niepoprawny typ, puste zapytanie lub niepoprawny limit ma dawać słownik ze statusem `error` i komunikatem. Limit musi być liczbą całkowitą, od 1 do 20, z wykluczeniem bool.
+
+Użyj pól `status`, `results`, `total` dla poprawnego wyniku, a `status` i `message` dla błędu.
 
 Ograniczenia / wskazówki:
 - wydziel co najmniej jedną sensowną funkcję pomocniczą;
@@ -199,7 +202,37 @@ Ograniczenia / wskazówki:
 - sprawdź przypadek poprawny, pusty wynik, wartość graniczną i niepoprawne dane.
 
 Oczekiwany efekt:
-`recommend_tools(" SEARCH ", 1)` zwraca status ok, jedną nazwę `search_documents` i całkowitą liczbę dopasowań 2. `recommend_tools("unknown")` zwraca status ok z pustą listą i liczbą 0. `recommend_tools("", 3)` zwraca status error.
+- `recommend_tools(" SEARCH ", 1)` → `{"status": "ok", "results": ["search_documents"], "total": 2}`.
+- `recommend_tools("unknown")` → `{"status": "ok", "results": [], "total": 0}`.
+- `recommend_tools("", 3)` i `recommend_tools("search", 0)` zwracają status `error` z komunikatem.
+- `recommend_tools("w")` → `{"status": "ok", "results": ["search_web"], "total": 1}`.
+
+### Ćwiczenie 13: Strumień zdarzeń
+Cel: stworzyć zwykły generator oraz konsumować go stopniowo.
+
+Opis:
+Napisz funkcję generatorową `generate_results(names: list[str])`, która dla każdej nazwy zwraca przez `yield` osobny słownik `{"name": nazwa, "status": "ok"}`. Utwórz generator dla `['search', 'review', 'save']`, pobierz pierwszy element przez `next`, a pozostałe za pomocą listy. Spróbuj utworzyć listę z tego generatora ponownie.
+
+Ograniczenia / wskazówki:
+- użyj `yield` zamiast tworzenia listy w środku funkcji;
+- sprawdź, czym różni się ponowne wywołanie funkcji od ponownego użycia jej generatora.
+
+Oczekiwany efekt:
+Pierwszy element to `{"name": "search", "status": "ok"}`. Pozostałe rekordy mają nazwy `review` i `save`. Drugie `list(generator)` zwraca `[]`. Nowe wywołanie generatora zwróci wszystkie trzy rekordy.
+
+### Ćwiczenie 14: Od podpisu funkcji do opisu narzędzia
+Cel: utrwalić introspekcję, metadane parametrów i rozróżnienie wymaganego pola od opcjonalnego.
+
+Opis:
+Masz funkcję `def search(query: str, limit: int = 5, *args, **kwargs): ...`. Za pomocą `inspect.signature` odczytaj wszystkie nazwy i rodzaje parametrów. Przygotuj opis do wykorzystania przez model z polami `properties` i `required`, przeznaczony dla jawnych nazwanych parametrów. Następnie dodaj argument flagi nazwanej `cached: bool = True` (po `*args`, przed `**kwargs`) i powtórz odczyt.
+
+Ograniczenia / wskazówki:
+- użyj `inspect.Parameter` i słownika prostych typów;
+- w opisie publicznym pomijaj argumenty zmienne;
+- sprawdzaj brak wartości domyślnej przy użyciu `Parameter.empty`.
+
+Oczekiwany efekt:
+Introspekcja pokazuje `query`, `limit`, `args`, `kwargs`. Opis narzędzia zawiera tylko `query` i `limit`, a lista wymaganych to `["query"]`. Po dodaniu `cached` pole pojawia się w `properties` jako `boolean`, ale pozostaje opcjonalne.
 
 ## Pytanie sprawdzające
 

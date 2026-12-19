@@ -10,6 +10,8 @@ Po przerobieniu modułu potrafisz:
 - świadomie używać argumentów pozycyjnych, nazwanych, domyślnych i zmiennych;
 - wyjaśnić zasięg nazw, przekazywanie obiektów, domknięcia oraz funkcje jako wartości;
 - tworzyć małe funkcje wyższego rzędu i rozumieć podstawowe dekoratory;
+- zrozumieć mechanizm introspekcji funkcji i tworzenia schematu narzędzia;
+- konsumować iteratory i budować generatory zdarzeń za pomocą `yield`;
 - definiować kontrakt funkcji, sprawdzać dane wejściowe oraz sygnalizować błędy;
 - zaprojektować prostą funkcję gotową do późniejszego użycia jako narzędzie ADK.
 
@@ -226,6 +228,8 @@ Nazwa przypisana wewnątrz funkcji jest zwykle lokalna. Jej wartość nie zmieni
 
 Instrukcja przypisania wewnątrz funkcji powoduje lokalne traktowanie nazwy w tej funkcji, o ile nie zadeklarujesz inaczej. Dlatego kod demonstracyjny `def bump(): count = count + 1` przy globalnym `count` zgłasza `UnboundLocalError` po wywołaniu. Python próbuje odczytać lokalną nazwę przed pierwszym przypisaniem. `global` pozwala przypisywać do nazwy w module, ale w kodzie narzędziowym najczęściej lepiej przekazać stan jawnie.
 
+Uważaj na przesłanianie nazw wbudowanych. Nazwa `list = [1, 2]` spowoduje, że późniejsze `list("ADK")` spróbuje wywołać listę jak funkcję i zgłosi `TypeError`. Stosuj opisowe nazwy typu `items`, `output_format` lub `record_count`, aby zachować dostęp do `list`, `format` i innych funkcji wbudowanych.
+
 Przypomnij sobie z modułu 1, że nazwa i obiekt to dwie różne rzeczy. Przy wywołaniu parametr funkcji staje się lokalną nazwą wskazującą na przekazany obiekt.
 
 ```python
@@ -282,6 +286,23 @@ print(add_tag("adk"))  # ['adk']
 Typ `list[str] | None` sygnalizuje, że parametr może być listą stringów albo brakiem wartości. Reguła dotyczy także słowników, zbiorów i innych mutowalnych obiektów. Niemutowalne liczby i stringi są typowymi bezpiecznymi wartościami domyślnymi.
 
 W powyższej poprawce tworzymy nową listę, więc nawet jawne przekazanie listy nie spowoduje mutacji tej listy. Gdy kontrakt wymaga mutacji podanej listy, można wybrać `append`, ale nadal należy tworzyć nową listę, gdy argumentu zabrakło.
+
+```python
+def append_tag(tag: str, tags: list[str] | None = None) -> list[str]:
+    if tags is None:
+        tags = []
+    tags.append(tag)
+    return tags
+
+
+original = ["ai"]
+print(append_tag("adk", original))  # ['ai', 'adk']
+print(original)                     # ['ai', 'adk']
+print(append_tag("python"))          # ['python']
+print(append_tag("tools"))           # ['tools']
+```
+
+Ta wersja świadomie zmienia podaną listę. Obie poprawne wersje inicjalizują listę na nowo, kiedy argumentu brak, ale mają różne kontrakty względem przekazanej listy.
 
 Mini-check — dlaczego `if not tags` może być nieodpowiednim zastępstwem dla `if tags is None`?
 
@@ -350,6 +371,24 @@ print([callback() for callback in make_labels()])  # ['review', 'review']
 
 Zamiast tego możesz utworzyć funkcję przez osobne wywołanie fabryki lub świadomie związać bieżącą wartość jako argument domyślny, np. `lambda name=name: name`.
 
+Jeśli potrzebujesz funkcji z wcześniej ustaloną częścią argumentów, możesz użyć `functools.partial` z biblioteki standardowej.
+
+```python
+from functools import partial
+from inspect import signature
+
+
+def label(prefix: str, text: str) -> str:
+    return f"{prefix}: {text}"
+
+
+tool_label = partial(label, "tool")
+print(tool_label("started"))   # tool: started
+print(signature(tool_label))   # (text: str) -> str
+```
+
+`partial` zwraca obiekt wywoływalny, który pamięta przypisane argumenty. `inspect.signature` może pokazać pozostałe parametry. Przy opakowywaniu narzędzia udostępnianego frameworkowi sprawdź także jego nazwę i opis, ponieważ `partial` nie kopiuje automatycznie wszystkich metadanych funkcji.
+
 Mini-check — dlaczego `sorted(titles, key=len)` działa, a zapis `key=len(titles)` nie przekazuje funkcji klucza?
 
 ### 8. Dekoratory i zachowanie podpisu funkcji
@@ -414,6 +453,34 @@ print(signature(search))        # (query: str, limit: int = 5) -> dict
 
 Jeżeli funkcja oryginalna zgłosi wyjątek, w pierwszym dekoratorze instrukcja wypisująca koniec się nie wykona. Przy pomiarach również dla błędów użyj odpowiedniej obsługi wyjątków. Dekoratory, które zmieniają parametry lub typ wyniku, wymagają aktualizacji kontraktu również dla odbiorcy narzędzia.
 
+**Dekorator z argumentem.** Gdy zapisujesz `@announce_with("INFO")`, najpierw wywołujesz fabrykę dekoratora z konfiguracją. Jej wynik dekoruje właściwą funkcję.
+
+```python
+from functools import wraps
+
+
+def announce_with(level):
+    def decorate(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            print(f"[{level}] {func.__name__}")
+            return func(*args, **kwargs)
+        return wrapper
+    return decorate
+
+
+@announce_with("INFO")
+def normalize(text):
+    return text.strip().lower()
+
+
+print(normalize(" AI "))
+# [INFO] normalize
+# ai
+```
+
+Trzy poziomy mają osobne zadania: `announce_with` przechowuje konfigurację, `decorate` przyjmuje oryginalną funkcję, a `wrapper` obsługuje jej pojedyncze wywołanie. Ten zapis spotkasz także przy deklaracjach tras FastAPI, np. `@app.get("/api/health")`.
+
 Mini-check — co stanie się z wynikiem wywołania `normalize`, jeśli usuniesz `return result` z wrappera?
 
 ### 9. Podpis, typy i docstring jako kontrakt
@@ -452,6 +519,87 @@ print(identity("ADK"))  # ADK
 Kolejne etapy kursu pokażą, jak analizować kod pod kątem typów i jak sprawdzać dane w czasie działania. Na tym etapie pilnuj zgodności typów w swoim kodzie i jawnie sprawdzaj przypadki, które mają znaczenie dla kontraktu.
 
 Im bardziej zewnętrzny jest odbiorca funkcji, tym większe znaczenie mają konkretna nazwa parametru, oczekiwane wartości i opis błędów. W ADK opis narzędzia pomaga modelowi zdecydować o użyciu funkcji. Dobry docstring może to wspierać, lecz walidacja w kodzie nadal odpowiada za faktyczne zachowanie.
+
+#### Introspekcja Pythona i opis narzędzia dla modelu
+
+Introspekcja to odczytywanie informacji o obiekcie w działającym programie. Funkcja zna swoją nazwę, docstring i podpis. Moduł `inspect` pozwala przejrzeć parametry, ich rodzaje, adnotacje i wartości domyślne.
+
+```python
+from inspect import signature
+
+
+def search_documents(query: str, limit: int = 5, *args, **kwargs) -> dict:
+    """Wyszukuje dokumenty według frazy."""
+    return {"query": query, "limit": limit}
+
+
+print(search_documents.__name__)
+print(search_documents.__doc__)
+print(signature(search_documents))
+for name, parameter in signature(search_documents).parameters.items():
+    print(name, parameter.kind.name)
+# search_documents
+# Wyszukuje dokumenty według frazy.
+# (query: str, limit: int = 5, *args, **kwargs) -> dict
+# query POSITIONAL_OR_KEYWORD
+# limit POSITIONAL_OR_KEYWORD
+# args VAR_POSITIONAL
+# kwargs VAR_KEYWORD
+```
+
+Python widzi wszystkie parametry. Jeżeli framework chce udostępnić funkcję jako narzędzie, musi zdecydować, jakie argumenty będą widoczne dla modelu. Możemy samodzielnie zbudować uproszczony fragment takiego schematu, zgodny z regułą jawnych nazwanych parametrów stosowaną w ADK.
+
+```python
+from inspect import Parameter, getdoc, signature
+import json
+
+
+def describe_tool(func) -> dict:
+    type_names = {str: "string", int: "integer", bool: "boolean", float: "number"}
+    properties = {}
+    required = []
+    for name, parameter in signature(func).parameters.items():
+        if parameter.kind not in (Parameter.POSITIONAL_OR_KEYWORD, Parameter.KEYWORD_ONLY):
+            continue
+        properties[name] = {"type": type_names[parameter.annotation]}
+        if parameter.default is Parameter.empty:
+            required.append(name)
+    return {
+        "name": func.__name__,
+        "description": getdoc(func) or "",
+        "parameters": {"type": "object", "properties": properties, "required": required},
+    }
+
+
+def search_documents(query: str, limit: int = 5, *args, **kwargs) -> dict:
+    """Wyszukuje dokumenty według frazy."""
+    return {"query": query, "limit": limit}
+
+
+description = describe_tool(search_documents)
+print(json.dumps(description, ensure_ascii=False))
+assert description["parameters"]["required"] == ["query"]
+assert list(description["parameters"]["properties"]) == ["query", "limit"]
+```
+
+Oczekiwany opis argumentów:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "query": {"type": "string"},
+    "limit": {"type": "integer"}
+  },
+  "required": ["query"]
+}
+```
+
+`Parameter.empty` oznacza brak wartości domyślnej, więc `query` trafia do listy pól wymaganych. Rodzaje `VAR_POSITIONAL` i `VAR_KEYWORD` są pomijane, podobnie jak argumenty pozycyjne-only w tym prostym narzędziu operującym na nazwanych polach. W prawdziwym ADK `*args` i `**kwargs` nie są wystawiane w schemacie dla modelu. Nasz przykład obsługuje cztery proste typy wbudowane, dlatego przy innych adnotacjach zgłosi `KeyError`. W module 6 poznamy rzeczywistą implementację `FunctionTool`, która obsługuje szerszy zakres typów i dodatkowe mechanizmy ADK.
+
+Jeżeli narzędzie zwraca słownik, ADK może przekazać jego pola jako opis wyniku. Dokumentacja wskazuje, że pozostałe typy są opakowywane pod kluczem `result`. Nasza konwencja słownika ze statusem i konkretnymi danymi pozwala modelowi rozróżnić powodzenie od błędu.
+
+**Różnica wersji Pythona.** W Pythonie 3.14 adnotacje funkcji zostały zmienione na obliczane leniwie (PEP 649 i PEP 749). Własne narzędzia introspekcji powinny uwzględniać wersję interpretera. W prostych przykładach z typami wbudowanymi powyższe odczyty zachowują się tak samo w wersji 3.11 i 3.14.
 
 Mini-check — czy sam podpis `limit: int = 5` gwarantuje, że liczba zawsze należy do zakresu 1–20?
 
@@ -500,6 +648,27 @@ print(normalize_limit_tool("50"))
 
 W tym drugim kontrakcie świadomie obcinamy limit do dopuszczalnego zakresu. Pierwszy przykład odrzucał takie dane. Obie strategie są uzasadnione, jeśli jasno opisują je oczekiwania funkcji.
 
+Pierwszy `return` w `normalize_limit_tool` jest przykładem guard clause, czyli wczesnego wyjścia przy niepoprawnym argumencie. Walidacja pozostaje na początku, a dalszy kod wykonuje się wtedy, gdy wejście przeszło sprawdzenie. Przy kilku takich warunkach pozwala to uniknąć głębokiego zagnieżdżania bloków `if`.
+
+Jeśli warstwa walidacji chce przekazać wywołującemu własny komunikat i zachować pierwotną przyczynę, może użyć `raise ... from error`.
+
+```python
+def parse_limit(text: str) -> int:
+    try:
+        return int(text)
+    except ValueError as error:
+        raise ValueError("Niepoprawny limit narzędzia") from error
+
+
+try:
+    parse_limit("abc")
+except ValueError as error:
+    print(error)                          # Niepoprawny limit narzędzia
+    print(type(error.__cause__).__name__)  # ValueError
+```
+
+Właściwość `__cause__` przechowuje pierwotny wyjątek. Nieschwytany traceback pokaże oba wyjątki i ich powiązanie. Daje to wywołującemu jasny komunikat, a programiście dostęp do przyczyny problemu.
+
 Mini-check — w publicznym narzędziu wyszukiwarki czy brak pasujących dokumentów powinien być błędem? Jak może wyglądać wynik pustego, lecz poprawnego wyszukiwania?
 
 ### 11. Funkcje czyste, skutki uboczne i komponowanie
@@ -530,6 +699,72 @@ Zapis pliku, zmiana wspólnego stanu, odpytywanie API, logowanie czy odczyt zmie
 W kodzie złożonej funkcji dla agenta przydatny jest przepływ walidacja, przetworzenie danych, ograniczenie liczby wyników oraz zbudowanie odpowiedzi. Każdy logiczny etap można wydzielić jako osobną funkcję, jeśli zwiększa to czytelność lub umożliwia niezależne testowanie.
 
 Mini-check — jak odróżniłbyś w narzędziu wyszukującym dokumenty część odpowiedzialną za żądanie HTTP od części filtrującej poprawną odpowiedź?
+
+### 12. Iteratory i generatory — wartości po kawałku
+
+Przypomnij sobie pętlę `for` z modułu 1. Lista jest iterowalna (iterable), czyli można z niej utworzyć iterator. Iterator przechowuje stan przechodzenia po kolejnych elementach. Funkcja `next` pobiera jeden element i przesuwa iterator do następnego miejsca.
+
+```python
+items = ["search", "review"]
+iterator = iter(items)
+print(next(iterator))             # search
+print(next(iterator))             # review
+try:
+    next(iterator)
+except StopIteration:
+    print("Koniec")               # Koniec
+print(list(items))                # ['search', 'review']
+print(list(iterator))             # []
+```
+
+Pętla `for item in items` w przybliżeniu robi to samo: tworzy iterator funkcją `iter`, pobiera kolejne elementy i kończy się, gdy iterator zgłosi `StopIteration`. Z tej samej listy można utworzyć nowy iterator, ale zużyty iterator nie rozpoczyna automatycznie pracy od początku.
+
+Generator to specjalny rodzaj iteratora. Funkcja generatorowa używa słowa `yield`, żeby wytworzyć wartość i wstrzymać wykonanie. Kolejne żądanie wartości wznawia funkcję od miejsca zatrzymania, z zachowaniem jej lokalnych zmiennych.
+
+```python
+def make_events():
+    print("start")
+    yield {"type": "tool_call", "name": "search"}
+    print("kolejny krok")
+    yield {"type": "tool_result", "status": "ok"}
+
+
+events = make_events()
+print("generator utworzony")
+print(next(events))
+print(list(events))
+print(list(events))
+# generator utworzony
+# start
+# {'type': 'tool_call', 'name': 'search'}
+# kolejny krok
+# [{'type': 'tool_result', 'status': 'ok'}]
+# []
+```
+
+Wywołanie funkcji generatorowej tworzy obiekt generatora, a jej ciało zaczyna pracę dopiero przy pobraniu pierwszej wartości. `yield` wstrzymuje wykonanie i udostępnia wartość. `return` kończy generator, podobnie jak dojście do końca jego ciała. Gdy generator się wyczerpie, kolejne `next()` zgłasza `StopIteration`. Możesz ponownie wywołać `make_events()`, aby uzyskać nowy generator.
+
+To szczególnie przydatne, kiedy konsument chce przetworzyć dane od razu po pojawieniu się kolejnego rekordu, bez tworzenia całej listy.
+
+```python
+def event_stream(names: list[str]):
+    for name in names:
+        yield {"type": "tool_call", "name": name}
+        yield {"type": "tool_result", "name": name, "status": "ok"}
+
+
+for event in event_stream(["search", "review"]):
+    if event["type"] == "tool_result":
+        print(event["name"], event["status"])
+# search ok
+# review ok
+```
+
+W tym uproszczonym strumieniu każda iteracja oznacza osobne zdarzenie. Strumień zdarzeń rzeczywistego agenta ADK wróci w module 6. W module 5 rozszerzymy intuicję o iteratory asynchroniczne i `async for`, które mogą oczekiwać na kolejne zdarzenie z I/O.
+
+Generator rozkłada pracę w czasie i może ograniczyć zużycie pamięci. Lista będzie wygodniejsza, kiedy potrzebujesz swobodnego indeksowania, wielokrotnego przechodzenia po danych lub natychmiastowej liczby wszystkich elementów. `list(generator)` materializuje pozostałe elementy i wyczerpuje generator, więc jego ponowne użycie daje pustą listę.
+
+Mini-check — które komunikaty pojawią się w przykładzie `make_events`, jeśli wykonasz tylko `events = make_events()` i pojedyncze `next(events)`?
 
 ## Porównanie z JavaScript / innym podejściem
 
@@ -563,6 +798,42 @@ console.log(createRequest("ADK", { cached: false }));
 W obu podejściach miejsce wywołania pozostaje czytelne i ujawnia znaczenie wartości. Python ma nazwane argumenty jako część mechanizmu wywoływania funkcji, a JS często posługuje się w tym celu obiektem parametrów.
 
 Różnica w obliczaniu wartości domyślnych jest szczególnie ważna. Znany z JS wzorzec domyślnego pustego obiektu lub tablicy może w Pythonie spowodować współdzielenie mutowalnego obiektu między wywołaniami.
+
+```python
+def add_tag(tag, tags=[]):  # celowa pułapka
+    tags.append(tag)
+    return tags
+
+
+print(add_tag("ai"))   # ['ai']
+print(add_tag("adk"))  # ['ai', 'adk']
+```
+
+```javascript
+function addTag(tag, tags = []) {
+  tags.push(tag);
+  return tags;
+}
+console.log(addTag("ai"));  // ['ai']
+console.log(addTag("adk")); // ['adk']
+```
+
+Generator ma bliski odpowiednik w JS, gdzie słowo `function*` deklaruje funkcję generatorową, a `yield` wytwarza kolejne wartości. JavaScriptowy iterator zwraca przy `next()` obiekt zawierający `value` i `done`, podczas gdy Python zwraca bezpośrednio wartość lub zgłasza `StopIteration`.
+
+```javascript
+function* events() {
+  yield "search";
+  yield "review";
+}
+const iterator = events();
+console.log(iterator.next()); // { value: 'search', done: false }
+console.log([...iterator]);   // ['review']
+console.log([...iterator]);   // []
+```
+
+W zwykłych funkcjach Pythona kontekst przekazujesz jako argument lub zachowujesz w domknięciu. W JS `this` zależy od sposobu wywołania zwykłej funkcji, a funkcje strzałkowe przejmują kontekst z otaczającego zasięgu. W module 3 zobaczysz, jak Python wiąże funkcje z instancjami klas za pomocą jawnego parametru `self`.
+
+Dekorator przypomina Higher-Order Component (HOC) w React. HOC przyjmuje komponent i zwraca nowy komponent z dodatkowym zachowaniem, np. logowaniem albo wspólną obsługą uprawnień. Pythonowy dekorator może opakować funkcję i rozszerzyć zachowanie każdego jej wywołania. Trzeba zachować kontrakt opakowanego elementu, odpowiednio propsy komponentu lub podpis funkcji.
 
 ## Typowe pułapki
 
@@ -648,9 +919,13 @@ Po przejściu modułów 3–5 wrócimy do narzędzi z modelami danych, obsługą
 
 - [Python 3.11 — definiowanie funkcji i rodzaje argumentów](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 - [Python 3.11 — zasięgi i przestrzenie nazw](https://docs.python.org/3.11/tutorial/classes.html#python-scopes-and-namespaces)
+- [Python 3.11 — iteratory i generatory](https://docs.python.org/3.11/tutorial/classes.html#generators)
+- [Python 3.11 — inspect.signature](https://docs.python.org/3.11/library/inspect.html#inspect.signature)
 - [Python 3.11 — functools.wraps](https://docs.python.org/3.11/library/functools.html#functools.wraps)
+- [Python 3.11 — functools.partial](https://docs.python.org/3.11/library/functools.html#functools.partial)
 - [Python 3.11 — błędy i wyjątki](https://docs.python.org/3.11/tutorial/errors.html)
-- [Google ADK — Function Tools](https://adk.dev/tools/function-tools/)
+- [Python 3.14 — zmiany w obliczaniu adnotacji](https://docs.python.org/3.14/whatsnew/3.14.html#pep-649-pep-749-deferred-evaluation-of-annotations)
+- [Google ADK — Function Tools](https://github.com/google/adk-docs/blob/main/docs/tools-custom/function-tools.md) (weryfikacja 2026-12-19)
 
 ## Pytanie sprawdzające
 

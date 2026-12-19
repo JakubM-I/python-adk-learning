@@ -1414,7 +1414,7 @@ function KnowledgeCheckMode({
         <div className="answer-header">
           <div>
             <p className="eyebrow">Twoja odpowiedz</p>
-            <h4>Wyjasnij wlasnymi slowami</h4>
+            <h4>{item.category === "predict_output" ? "Przewidź wynik i uzasadnij" : "Wyjasnij wlasnymi slowami"}</h4>
           </div>
           <span>{answerDraft.trim() ? "Gotowe do zapisu" : "Puste"}</span>
         </div>
@@ -1428,6 +1428,13 @@ function KnowledgeCheckMode({
         />
         <ReviewFeedbackPanel feedback={feedback} title="Ocena pytania" />
       </section>
+
+      {item.criteria_markdown && answer.trim() ? (
+        <details className="exercise-details expected-effect" key={item.id}>
+          <summary>Pokaż kryteria dobrej odpowiedzi</summary>
+          <MarkdownReader markdown={item.criteria_markdown} />
+        </details>
+      ) : null}
 
       <div className="exercise-actions">
         <button className="secondary-action" disabled={!canGoPrevious} onClick={() => onNavigate(currentIndex - 1)} type="button">

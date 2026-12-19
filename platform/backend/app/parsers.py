@@ -190,6 +190,9 @@ def normalize_knowledge_check_category(heading: str) -> str:
     if "mini zadanie" in normalized:
         return "active_task"
 
+    if normalized == "przewidz wynik":
+        return "predict_output"
+
     return "general"
 
 
@@ -198,6 +201,8 @@ def parse_knowledge_check_markdown(markdown: str) -> list[dict[str, str | int]]:
     current_category = "general"
     current_category_label = "Ogolne"
     pending_lines: list[str] = []
+    is_in_code = False
+    criteria_lines: list[str] | None = None
 
     def flush_pending() -> None:
         nonlocal pending_lines
@@ -221,12 +226,28 @@ def parse_knowledge_check_markdown(markdown: str) -> list[dict[str, str | int]]:
         pending_lines = []
 
     for line in markdown.splitlines():
+        if criteria_lines is not None:
+            criteria_lines.append(line)
+            continue
+
+        if line.strip().startswith("```"):
+            is_in_code = not is_in_code
+            pending_lines.append(line)
+            continue
+
+        if is_in_code:
+            pending_lines.append(line)
+            continue
+
         if line.startswith("# "):
             continue
 
         if line.startswith("## "):
             flush_pending()
             current_category_label = line.removeprefix("## ").strip()
+            if slugify_heading(current_category_label) == "kryteria dobrej odpowiedzi":
+                criteria_lines = []
+                continue
             current_category = normalize_knowledge_check_category(current_category_label)
             continue
 
@@ -255,7 +276,32 @@ def parse_knowledge_check_markdown(markdown: str) -> list[dict[str, str | int]]:
 
     flush_pending()
 
+    if criteria_lines is not None:
+        criteria = parse_knowledge_check_criteria(criteria_lines)
+        for item in items:
+            item["criteria_markdown"] = criteria.get(str(item["id"]), "")
+
     return items
+
+
+def parse_knowledge_check_criteria(lines: list[str]) -> dict[str, str]:
+    criteria: dict[str, str] = {}
+    item_id = ""
+    pending: list[str] = []
+
+    for line in lines:
+        if line.startswith("### knowledge-check-"):
+            if item_id:
+                criteria[item_id] = "\n".join(pending).strip()
+            item_id = line.removeprefix("### ").strip()
+            pending = []
+        elif item_id:
+            pending.append(line)
+
+    if item_id:
+        criteria[item_id] = "\n".join(pending).strip()
+
+    return criteria
 
 
 def extract_markdown_section(markdown: str, heading: str) -> str:
